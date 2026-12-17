@@ -17,8 +17,8 @@ export function zones(rng, format, figs) {
   const uncut = figs.filter((f) => !f.cut).length / Math.max(1, figs.length);
   const grid = figs.length > 1 && rng.chance(0.3 + uncut * 0.4);
   return titleTop
-    ? { H, titleTop, grid, title: [y(0), y(0.23)], figs: [y(grid ? 0.25 : 0.215), y(0.79)], panel: y(0.765), info: [y(0.8), y(1)] }
-    : { H, titleTop, grid, title: [y(0.545), y(0.765)], figs: [y(0), y(0.55)], panel: y(0.52), info: [y(0.8), y(1)] };
+    ? { H, safe: [y(0), y(1)], titleTop, grid, title: [y(0), y(0.23)], figs: [y(grid ? 0.25 : 0.215), y(0.79)], panel: y(0.765), info: [y(0.8), y(1)] }
+    : { H, safe: [y(0), y(1)], titleTop, grid, title: [y(0.545), y(0.765)], figs: [y(0), y(0.55)], panel: y(0.52), info: [y(0.8), y(1)] };
 }
 
 // Grupo: figuras solapadas en 1, 2 o 3 filas, la de atrás más arriba.
@@ -49,13 +49,19 @@ export function groupLayout(rng, figs, [y0, y1]) {
   }
   return best.list
     .map((p) => {
-      const z = p.fig.zoom * rng.f(0.94, 1.04);
+      const { dx = 0, dy = 0, turn = 0, grow = 1 } = p.fig;
+      const z = p.fig.zoom * grow * rng.f(0.94, 1.04);
       const h = p.h * z, w = p.w * z;
       const half = Math.min(w / 2, W / 2);
       const cx = Math.min(W - half * 0.85, Math.max(half * 0.85, p.cx + rng.f(-12, 12)));
-      return { ...p, x: cx - w / 2, y: p.bottom - h, w, h, rot: rng.f(-0.045, 0.045), order: p.row * 10 + rng.next() };
+      return { ...p, x: cx - w / 2 + dx, y: p.bottom - h + dy, w, h, rot: rng.f(-0.045, 0.045) + turn, order: p.row * 10 + rng.next() };
     })
-    .sort((a, b) => a.order - b.order);
+    .sort((a, b) => a.order - b.order)
+    .map((p, i) => {
+      // `box` es lo que usa el editor para saber dónde está cada persona.
+      p.fig.box = { x: p.x, y: p.y, w: p.w, h: p.h, rot: p.rot, order: i };
+      return p;
+    });
 }
 
 // Mosaico: una celda por persona, con la figura llenándola.
@@ -74,12 +80,26 @@ export function gridLayout(figs, [y0, y1], margin, gap) {
   return cells;
 }
 
-// Colocación de una figura recortada dentro de su celda, en coordenadas de la celda.
-export function figureInCell({ fig, w, h }) {
-  const air = h * 0.07;
-  const fh = Math.max((h - air) * 1.01, (w * 0.85) / fig.ratio) * Math.max(0.6, fig.zoom);
-  const fw = fh * fig.ratio;
-  return { x: (w - fw) / 2, y: Math.max(air, h - fh), w: fw, h: fh };
+// Colocación de la figura dentro de su celda, en coordenadas de la celda.
+// Recortada: cabeza con aire arriba. Foto entera: llena la celda.
+export function figureInCell({ fig, x, y, w, h }) {
+  const { dx = 0, dy = 0, turn = 0, grow = 1, src } = fig;
+  const ratio = fig.cut ? fig.ratio : src.width / src.height;
+  const air = fig.cut ? h * 0.07 : 0;
+  const base = fig.cut ? Math.max((h - air) * 1.01, (w * 0.85) / ratio) * Math.max(0.6, fig.zoom) : Math.max(h, w / ratio) * Math.max(1, fig.zoom);
+  const fh = base * grow, fw = fh * ratio;
+  const top = fig.cut ? Math.max(air, h - base) : (h - base) * 0.2;
+  const q = { x: (w - fw) / 2 + dx, y: top + base - fh + dy, w: fw, h: fh, rot: turn };
+  fig.box = { x: x + q.x, y: y + q.y, w: fw, h: fh, rot: turn, order: 0, clip: [x, y, w, h] };
+  return q;
+}
+
+// Gira el contexto alrededor de los pies de la figura.
+export function turnFigure(ctx, q) {
+  if (!q.rot) return;
+  ctx.translate(q.x + q.w / 2, q.y + q.h);
+  ctx.rotate(q.rot);
+  ctx.translate(-q.x - q.w / 2, -q.y - q.h);
 }
 
 // Reparte la zona del título entre el logo de la banda y su nombre.

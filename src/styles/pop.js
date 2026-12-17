@@ -1,7 +1,8 @@
-import { W, groupLayout, gridLayout, figureInCell, titleBoxes } from '../layout.js';
+import { W, groupLayout, gridLayout, figureInCell, turnFigure, titleBoxes } from '../layout.js';
 import { hexToRgb, polyPath, smoothPath, at, smoothstep } from '../lib/canvas.js';
 import { treat, fullCrop, coverCrop, logoPlate } from '../lib/photo.js';
 import { outline } from '../lib/contour.js';
+import { choose } from './kit.js';
 import { tinted } from '../lib/logo.js';
 import { fitBlock, fitSize } from '../lib/text.js';
 
@@ -17,8 +18,8 @@ const PALETTES = [
   { bg: '#7b4dff', bg2: '#8f68ff', ink: '#170b3b', panel: '#00b894', pop: '#fdfd66', tones: ['#fdfd66', '#ff8ad4', '#6fe7ff', '#ffa552'] },
 ];
 
-export function pop({ ctx, H, scale, rng, zones: z, figs, data }) {
-  const p = rng.pick(PALETTES);
+export function pop({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
+  const p = choose(rng, PALETTES, palette);
   const titleFont = rng.pick([BOWLBY, LILITA]);
   const ink = hexToRgb(p.ink);
   const figMid = (z.figs[0] + z.figs[1]) / 2;
@@ -176,19 +177,21 @@ export function pop({ ctx, H, scale, rng, zones: z, figs, data }) {
       ctx.fillStyle = tone;
       ctx.fillRect(x, y, w, h);
       ctx.translate(x, y);
+      const q = figureInCell(cell);
       if (fig.cut) {
-        const q = figureInCell(cell);
         ctx.fillStyle = 'rgba(255,255,255,.45)';
         ctx.beginPath();
         polyPath(ctx, star(w / 2, h * 0.45, Math.max(w, h), Math.min(w, h) * 0.12, 12, f.f(0, 1)));
         ctx.fill();
+        turnFigure(ctx, q);
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         for (const loop of outline(fig.src, q.w, q.h, 9, 2.5)) smoothPath(ctx, loop.map(([a, b]) => [a + q.x, b + q.y]));
         ctx.fill();
         ctx.drawImage(photo(fig.src, fullCrop(fig.src), q.w, q.h, tones[(i + 1) % tones.length]), q.x, q.y, q.w, q.h);
       } else {
-        ctx.drawImage(photo(fig.src, coverCrop(fig.src, w / h), w, h, tone), 0, 0, w, h);
+        turnFigure(ctx, q);
+        ctx.drawImage(photo(fig.src, fullCrop(fig.src), q.w, q.h, tone), q.x, q.y, q.w, q.h);
       }
       ctx.restore();
     });
@@ -335,4 +338,5 @@ export function pop({ ctx, H, scale, rng, zones: z, figs, data }) {
   }
   return p.bg;
 }
+pop.palettes = PALETTES;
 pop.fonts = [BOWLBY, LILITA];

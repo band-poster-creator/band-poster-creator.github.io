@@ -3,17 +3,27 @@ import { makeRng } from './lib/rng.js';
 import { W, FORMATS, zones } from './layout.js';
 import { grunge } from './styles/grunge.js';
 import { pop } from './styles/pop.js';
+import { punk } from './styles/punk.js';
+import { psych } from './styles/psych.js';
+import { synth } from './styles/synth.js';
+import { minimal } from './styles/minimal.js';
 
 // Para añadir un estilo: una función como estas y una entrada aquí.
 export const STYLES = {
   grunge: { label: 'Grunge', draw: grunge },
   pop: { label: 'Pop', draw: pop },
+  punk: { label: 'Punk', draw: punk },
+  psych: { label: 'Psicodelia', draw: psych },
+  synth: { label: 'Synthwave', draw: synth },
+  minimal: { label: 'Minimal', draw: minimal },
 };
 
-export async function renderPoster({ style, format, seed, figs, data, width }) {
+// moves: retoques a mano por persona, { [id]: { dx, dy, turn, grow } }.
+// palette: índice de paleta; sin él, la elige la variación.
+export async function renderPoster({ style, format, seed, figs, data, width, moves = {}, palette }) {
   const { draw } = STYLES[style];
   const fmt = FORMATS[format];
-  // 'Ññ' obliga a cargar también las letras con tilde y la eñe.
+  // 'ÉÑñ' obliga a cargar también las letras con tilde y la eñe.
   await Promise.all(draw.fonts.map((f) => document.fonts.load(`40px ${f}`, 'AÉÑñ0')));
   const px = width || fmt.px[0];
   const canvas = makeCanvas(px, (px * fmt.px[1]) / fmt.px[0]);
@@ -22,7 +32,8 @@ export async function renderPoster({ style, format, seed, figs, data, width }) {
   ctx.scale(scale, scale);
   ctx.imageSmoothingQuality = 'high';
   const rng = makeRng(`${style}-${seed}`);
-  const z = zones(rng.sub('zones'), fmt, figs);
-  canvas.dataset.tint = draw({ ctx, H: z.H, scale, rng, zones: z, figs, data });
-  return canvas;
+  const people = figs.map((f) => ({ ...f, ...moves[f.id] }));
+  const z = zones(rng.sub('zones'), fmt, people);
+  const tint = draw({ ctx, H: z.H, scale, rng, zones: z, figs: people, data, palette });
+  return { canvas, tint, people: people.filter((f) => f.box), floor: style === 'minimal' ? Infinity : z.panel };
 }

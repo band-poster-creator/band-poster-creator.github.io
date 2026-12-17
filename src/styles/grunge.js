@@ -1,8 +1,9 @@
-import { W, groupLayout, gridLayout, figureInCell, titleBoxes } from '../layout.js';
+import { W, groupLayout, gridLayout, figureInCell, turnFigure, titleBoxes } from '../layout.js';
 import { makeCanvas, hexToRgb, polyPath, setShadow, clearShadow, at, smoothstep } from '../lib/canvas.js';
 import { treat, fullCrop, coverCrop, logoPlate } from '../lib/photo.js';
 import { stains, wear, grain } from '../lib/noise.js';
 import { outline } from '../lib/contour.js';
+import { choose } from './kit.js';
 import { tinted } from '../lib/logo.js';
 import { fitBlock, fitSize } from '../lib/text.js';
 
@@ -40,9 +41,9 @@ function torn(rng, x, y, w, h, rough) {
   return pts;
 }
 
-export function grunge({ ctx, H, scale, rng, zones: z, figs, data }) {
+export function grunge({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   const q = Math.min(1, scale * 1.5);
-  const p = rng.pick(PALETTES);
+  const p = choose(rng, PALETTES, palette);
   const titleFont = rng.pick(TITLE_FONTS);
   const wearTex = wear(rng.sub('wear'), W, Math.max(H, W), 0.5, q);
 
@@ -228,13 +229,10 @@ export function grunge({ ctx, H, scale, rng, zones: z, figs, data }) {
         ctx.beginPath();
         polyPath(ctx, edge);
         ctx.clip();
-        if (fig.cut) {
-          brush(f, w / 2, h * 0.35, w * 1.1, h * 0.3, f.f(-0.5, 0.5), c === p.paper ? p.bg : p.paper);
-          const q = figureInCell(cell);
-          ctx.drawImage(photo(f, fig.src, fullCrop(fig.src), q.w, q.h), q.x, q.y, q.w, q.h);
-        } else {
-          ctx.drawImage(photo(f, fig.src, coverCrop(fig.src, w / h), w, h), 0, 0, w, h);
-        }
+        if (fig.cut) brush(f, w / 2, h * 0.35, w * 1.1, h * 0.3, f.f(-0.5, 0.5), c === p.paper ? p.bg : p.paper);
+        const q = figureInCell(cell);
+        turnFigure(ctx, q);
+        ctx.drawImage(photo(f, fig.src, fullCrop(fig.src), q.w, q.h), q.x, q.y, q.w, q.h);
         ctx.restore();
         if (f.chance(0.6)) tape(f, w / 2 + f.f(-w * 0.2, w * 0.2), 2, f.f(100, 140), f.f(-0.15, 0.15));
       });
@@ -341,4 +339,5 @@ export function grunge({ ctx, H, scale, rng, zones: z, figs, data }) {
   ctx.drawImage(grain(rng.sub('grain'), W * q, H * q, 0.22), 0, 0, W, H);
   return p.bg;
 }
+grunge.palettes = PALETTES;
 grunge.fonts = ['Anton', MARKER, TYPE];

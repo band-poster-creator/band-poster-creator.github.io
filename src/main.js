@@ -3,29 +3,37 @@ import '@fontsource/permanent-marker/400.css';
 import '@fontsource/special-elite/400.css';
 import '@fontsource/bowlby-one/400.css';
 import '@fontsource/lilita-one/400.css';
+import '@fontsource/shrikhand/400.css';
+import '@fontsource/russo-one/400.css';
+import '@fontsource/archivo-black/400.css';
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import { renderPoster, STYLES } from './render.js';
 import { FORMATS } from './layout.js';
 import { parseDate } from './lib/text.js';
 import { load, save } from './store.js';
+import { setupInstall, setupWorker, takeShared } from './pwa.js';
+import { setupWhen } from './when.js';
+import { setupEditor } from './edit.js';
 import { prepareLogo } from './lib/logo.js';
 import { toCanvas, toBlob, removeBg, placeholders } from './images.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
 const demo = placeholders();
-const state = { style: 'grunge', format: 'a3', seeds: [1], pos: 0, fields: {}, members: [], logo: null, bandLogo: null, showName: false };
+const state = { style: 'grunge', format: 'a3', seeds: [1], pos: 0, fields: {}, members: [], logo: null, bandLogo: null, showName: false, palettes: {}, moves: {} };
 
 let statusTimer;
 const status = (text = '') => {
   $('status').textContent = text;
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => { $('status').textContent = ''; }, 6000);
+  statusTimer = setTimeout(() => { $('status').textContent = ''; }, 4000);
 };
 
 // ---------- Póster ----------
-function posterInput() {
+const moveKey = (seed) => `${state.style}|${state.format}|${seed}`;
+
+function posterInput(seed = state.seeds[state.pos]) {
   const f = state.fields;
   const empty = !Object.values(f).some(Boolean);
   const photos = state.members.map((m) => ({
@@ -36,13 +44,27 @@ function posterInput() {
   const sample = empty ? { band: 'Vuestra banda', venue: 'La sala', place: 'Calle y ciudad', time: '21:30', date: '2027-01-23' } : {};
   const v = { ...f, ...sample };
   return {
-    style: state.style, format: state.format, seed: state.seeds[state.pos], figs,
+    style: state.style, format: state.format, seed, figs,
+    palette: state.palettes[state.style], moves: state.moves[moveKey(seed)],
     data: {
       band: state.bandLogo && !state.showName ? '' : v.band || '', bandLogo: state.bandLogo, time: v.time || '', date: parseDate(v.date), venue: v.venue || '',
       place: v.place || '', extra: v.extra || '', logo: state.logo?.canvas || null,
     },
   };
 }
+
+const editor = setupEditor({
+  stage: $('stage'), toolbar: $('tools'),
+  getMove: (id) => state.moves[moveKey(state.seeds[state.pos])]?.[id],
+  setMove(id, move) {
+    const key = moveKey(state.seeds[state.pos]);
+    const moves = { ...state.moves[key] };
+    if (move) moves[id] = move;
+    else delete moves[id];
+    state.moves[key] = moves;
+    changed();
+  },
+});
 
 // Un dibujo cada vez; si llegan cambios mientras tanto, se repite con lo último.
 let drawing = false, again = false;
@@ -52,11 +74,12 @@ async function draw() {
   try {
     do {
       again = false;
-      const canvas = await renderPoster({ ...posterInput(), width: 1000 });
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', 'Vista previa del póster');
-      $('stage').replaceChildren(canvas);
-      document.documentElement.style.setProperty('--tint', canvas.dataset.tint);
+      const shot = await renderPoster({ ...posterInput(), width: 1000 });
+      shot.canvas.setAttribute('role', 'img');
+      shot.canvas.setAttribute('aria-label', 'Vista previa del póster');
+      $('poster').replaceChildren(shot.canvas);
+      document.documentElement.style.setProperty('--tint', shot.tint);
+      editor.update(shot);
       await new Promise((ok) => setTimeout(ok));
     } while (again);
   } catch (e) {
@@ -84,7 +107,7 @@ function renderStrip() {
   while (strip.children.length < PAGE) {
     const i = strip.children.length;
     const b = Object.assign(document.createElement('button'), { type: 'button' });
-    b.onclick = () => { state.pos = pageStart() + i; renderControls(); changed(); };
+    b.onclick = () => { state.pos = pageStart() + i; editor.clear(); renderControls(); changed(); };
     strip.append(b);
   }
   [...strip.children].forEach((b, i) => {
@@ -98,12 +121,11 @@ let stripRun = 0;
 async function drawStrip() {
   const run = ++stripRun;
   $('strip').setAttribute('aria-busy', 'true');
-  const input = posterInput();
   const start = pageStart();
   for (let i = 0; i < PAGE; i++) {
     await new Promise((ok) => setTimeout(ok, 15));
     if (run !== stripRun) return;
-    const canvas = await renderPoster({ ...input, seed: state.seeds[start + i], width: 200 });
+    const { canvas } = await renderPoster({ ...posterInput(state.seeds[start + i]), width: 200 });
     if (run !== stripRun) return;
     $('strip').children[i].replaceChildren(canvas);
   }
@@ -111,7 +133,9 @@ async function drawStrip() {
 }
 
 let drawTimer = 0, saveTimer;
+let version = 0;
 function changed({ wait = 0 } = {}) {
+  version++;
   clearTimeout(drawTimer);
   stripRun++;
   $('stage').setAttribute('aria-busy', 'true');
@@ -121,9 +145,11 @@ function changed({ wait = 0 } = {}) {
 }
 
 async function persist() {
+  const seeds = state.seeds.slice(pageStart(), pageStart() + PAGE);
+  const moves = Object.fromEntries(Object.entries(state.moves).filter(([k]) => seeds.includes(Number(k.split('|')[2]))));
   try {
     await save('session', {
-      style: state.style, format: state.format, seeds: state.seeds.slice(pageStart(), pageStart() + PAGE), pos: state.pos % PAGE, fields: state.fields,
+      style: state.style, format: state.format, seeds, moves, palettes: state.palettes, pos: state.pos % PAGE, fields: state.fields,
       logo: state.logo?.blob || null, bandLogo: state.bandLogo?.blob || null, showName: state.showName,
       members: state.members.map(({ id, zoom, useCut, photoBlob, cutBlob }) => ({ id, zoom, useCut, photoBlob, cutBlob })),
     });
@@ -202,6 +228,8 @@ function enqueueCut(m) {
 }
 
 async function addPhotos(files) {
+  // Pide al navegador que no borre las fotos guardadas si le falta espacio.
+  navigator.storage?.persist?.().catch(() => {});
   for (const file of files) {
     try {
       const photo = await toCanvas(file);
@@ -259,19 +287,47 @@ function renderControls() {
   for (const key of ['style', 'format'])
     for (const b of $(key).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.value === state[key]);
   $('prev').disabled = state.pos < PAGE;
+  renderColors();
   renderStrip();
+}
+
+function renderColors() {
+  const { palettes } = STYLES[state.style].draw;
+  const current = state.palettes[state.style];
+  const pick = (i, name, p) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button' });
+    if (p) {
+      b.style.setProperty('--a', p.bg);
+      b.style.setProperty('--b', p.accent || p.panel);
+      b.setAttribute('aria-label', name);
+    } else Object.assign(b, { className: 'auto', textContent: name });
+    b.setAttribute('aria-pressed', current === i);
+    b.onclick = () => {
+      state.palettes[state.style] = i;
+      for (const o of $('colors').children) o.setAttribute('aria-pressed', o === b);
+      changed();
+    };
+    return b;
+  };
+  $('colors').replaceChildren(pick(undefined, 'Auto'), ...palettes.map((p, i) => pick(i, `Colores ${i + 1}`, p)));
 }
 
 for (const [key, options] of [['style', STYLES], ['format', FORMATS]])
   for (const [value, { label }] of Object.entries(options)) {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
     b.dataset.value = value;
-    b.onclick = () => { state[key] = value; renderControls(); changed(); };
+    b.onclick = () => {
+      state[key] = value;
+      editor.clear();
+      renderControls();
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      changed();
+    };
     $(key).append(b);
   }
 
-$('next').onclick = () => { state.pos = pageStart() + PAGE; renderControls(); changed(); };
-$('prev').onclick = () => { state.pos = pageStart() - PAGE; renderControls(); changed(); };
+$('next').onclick = () => { state.pos = pageStart() + PAGE; editor.clear(); renderControls(); changed(); };
+$('prev').onclick = () => { state.pos = pageStart() - PAGE; editor.clear(); renderControls(); changed(); };
 
 function show(view) {
   document.body.dataset.view = view;
@@ -280,33 +336,67 @@ function show(view) {
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
 show('poster');
 
-$('download').onclick = async () => {
-  const button = $('download');
-  button.disabled = true;
+// El último PNG se guarda: compartir a la segunda es inmediato.
+let png = { version: -1 };
+async function makePng() {
+  if (png.version === version) return png;
+  const started = version;
   status('Creando el PNG…');
   await new Promise((ok) => setTimeout(ok, 30));
+  const { canvas } = await renderPoster(posterInput());
+  const blob = await toBlob(canvas);
+  canvas.width = 0;
+  const slug = [state.fields.band || 'poster', state.fields.date, state.style, state.format].filter(Boolean).join('-')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  png = { version: started, blob, name: `${slug}.png` };
+  return png;
+}
+
+async function withPng(button, use) {
+  button.disabled = true;
   try {
-    const input = posterInput();
-    const blob = await toBlob(await renderPoster(input));
-    const slug = [state.fields.band || 'poster', state.fields.date, state.style, state.format].filter(Boolean).join('-')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${slug}.png` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status('PNG descargado.');
+    await use(await makePng());
   } catch (e) {
     console.error(e);
     status('No se ha podido crear el PNG. Cierra otras pestañas y vuelve a intentarlo.');
   } finally {
     button.disabled = false;
   }
+}
+
+$('download').onclick = () => withPng($('download'), ({ blob, name }) => {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  status('PNG descargado.');
+});
+
+$('share').hidden = !navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] });
+$('share').onclick = () => withPng($('share'), async ({ blob, name }) => {
+  try {
+    await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] });
+    status();
+  } catch (e) {
+    if (e.name === 'AbortError') return status();
+    // El navegador solo deja compartir justo después de un toque, y crear el PNG puede tardar más.
+    if (e.name === 'NotAllowedError') return status('Ya está listo. Toca otra vez para compartir.');
+    throw e;
+  }
+});
+
+const setField = (name, value) => {
+  if ((state.fields[name] || '') === value) return;
+  state.fields[name] = value;
+  changed({ wait: 200 });
 };
+const when = setupWhen({
+  dateButton: $('dateButton'), datePanel: $('datePanel'), timeInput: $('timeInput'), timePanel: $('timePanel'),
+  onDate: (v) => setField('date', v), onTime: (v) => setField('time', v),
+});
 
 form.onsubmit = (e) => e.preventDefault();
 form.addEventListener('input', (e) => {
-  if (!e.target.name) return;
-  state.fields[e.target.name] = e.target.value.trim();
-  changed({ wait: 200 });
+  if (e.target.name && e.target.name !== 'time') setField(e.target.name, e.target.value.trim());
 });
 for (const key of Object.keys(LOGOS)) $(`${key}Input`).onchange = (e) => { setLogo(key, e.target.files[0]); e.target.value = ''; };
 for (const key of Object.keys(LOGOS)) {
@@ -329,9 +419,13 @@ try {
   if (s) {
     if (STYLES[s.style]) state.style = s.style;
     if (FORMATS[s.format]) state.format = s.format;
+    state.palettes = s.palettes || {};
+    state.moves = s.moves || {};
     if (s.seeds) { state.seeds = s.seeds; state.pos = s.pos; } else state.seeds = [s.seed];
     state.fields = s.fields;
     for (const [k, v] of Object.entries(s.fields)) if (form.elements[k]) form.elements[k].value = v;
+    when.setDate(s.fields.date || '');
+    when.setTime(s.fields.time || '');
     state.showName = !!s.showName;
     for (const key of Object.keys(LOGOS)) if (s[key]) state[key] = await readLogo(key, s[key]);
     for (const m of s.members) {
@@ -347,3 +441,16 @@ renderControls();
 renderMembers();
 for (const key of Object.keys(LOGOS)) renderLogo(key);
 draw();
+
+setupInstall({ button: $('install'), hint: $('installHint') });
+setupWorker({
+  onUpdate(apply) {
+    $('update').hidden = false;
+    $('update').querySelector('button').onclick = apply;
+  },
+});
+takeShared().then((files) => {
+  if (!files.length) return;
+  show('form');
+  addPhotos(files);
+}).catch(console.error);

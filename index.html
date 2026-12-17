@@ -6,20 +6,31 @@
   <meta name="theme-color" content="#1b1815">
   <meta name="description" content="Crea el póster del próximo concierto de tu banda con vuestras fotos, sin subirlas a ningún sitio.">
   <title>Band Poster Creator</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b1815'/><path d='M9 6h14v20H9z' fill='%23f4eee3'/><path d='M9 17h14v9H9z' fill='%23d8301f'/></svg>">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Band Poster">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Band Poster Creator">
+  <meta property="og:description" content="Crea el póster del próximo concierto de tu banda.">
+  <meta property="og:url" content="https://band-poster-creator.github.io/">
+  <meta property="og:image" content="https://band-poster-creator.github.io/icons/captura-escritorio.jpg">
   <script type="module" src="/src/main.js"></script>
 </head>
 <body data-view="poster">
   <form id="form" autocomplete="off">
-    <h1>Band Poster Creator</h1>
+    <h1><img src="./icons/mark.svg" alt="" width="34" height="40">Band Poster Creator</h1>
 
     <section aria-labelledby="s1">
       <h2 id="s1">Concierto</h2>
       <label>Banda <input name="band" maxlength="60" placeholder="Nombre de la banda"></label>
       <div class="pair">
-        <label>Fecha <input name="date" type="date"></label>
-        <label>Hora <input name="time" type="time"></label>
+        <div class="field"><span id="dateLabel">Fecha</span><button id="dateButton" type="button" aria-labelledby="dateLabel dateButton" aria-expanded="false" aria-controls="datePanel"></button></div>
+        <label>Hora <input id="timeInput" name="time" inputmode="numeric" maxlength="7" placeholder="21:30"></label>
       </div>
+      <div id="datePanel" class="panel" hidden></div>
+      <div id="timePanel" class="panel times" role="group" aria-label="Horas habituales" hidden></div>
       <label>Sala <input name="venue" maxlength="50" placeholder="Nombre del sitio"></label>
       <label>Localización <input name="place" maxlength="70" placeholder="Calle y ciudad"></label>
       <label>Algo más <input name="extra" maxlength="60" placeholder="Opcional: precio, teloneros"></label>
@@ -30,6 +41,7 @@
       <ul id="members"></ul>
       <label class="file" id="drop">Añadir fotos<input id="photoInput" type="file" accept="image/*" multiple></label>
       <p class="hint">Una foto por persona. No salen de tu navegador.</p>
+      <p class="hint">Arrastra a cualquiera en el póster para recolocarlo.</p>
     </section>
 
     <section aria-labelledby="s3">
@@ -46,14 +58,26 @@
       </div>
       <label id="nameToo" class="check" hidden><input id="showName" type="checkbox">Poner también el nombre de la banda</label>
     </section>
+    <button id="install" type="button" class="file" hidden>Instalar la app</button>
+    <p id="installHint" class="hint" hidden>Para instalarla en iPhone o iPad: Compartir y «Añadir a pantalla de inicio».</p>
   </form>
 
   <main>
-    <div class="options">
-      <div id="style" class="seg" role="group" aria-label="Estilo"></div>
+    <div id="style" class="seg" role="group" aria-label="Estilo"></div>
+    <div class="side">
       <div id="format" class="seg" role="group" aria-label="Formato"></div>
+      <div id="colors" role="group" aria-label="Colores"></div>
     </div>
-    <div id="stage" aria-busy="true"></div>
+    <div id="stage" aria-busy="true">
+      <div id="poster"></div>
+      <div id="tools" role="group" aria-label="Ajustar a esta persona" hidden>
+        <button type="button" data-do="smaller" aria-label="Más pequeño"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" data-do="bigger" aria-label="Más grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button type="button" data-do="left" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 10a8 8 0 1 1-.4 4"/></svg></button>
+        <button type="button" data-do="right" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M19.5 10a8 8 0 1 0 .4 4"/></svg></button>
+        <button type="button" data-do="reset">Restablecer</button>
+      </div>
+    </div>
     <div class="takes">
       <button id="prev" type="button" aria-label="Variaciones anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div id="strip" role="group" aria-label="Variaciones"></div>
@@ -66,8 +90,10 @@
       <button type="button" data-go="form">Datos</button>
       <button type="button" data-go="poster">Póster</button>
     </div>
+    <button id="share" type="button" aria-label="Compartir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v8h14v-8"/></svg></button>
     <button id="download" type="button">Descargar</button>
   </div>
   <p id="status" role="status"></p>
+  <div id="update" role="status" hidden>Hay una versión nueva. <button type="button">Actualizar</button></div>
 </body>
 </html>

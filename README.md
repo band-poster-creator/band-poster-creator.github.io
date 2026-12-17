@@ -15,11 +15,14 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 
 - Las fotos se procesan y se guardan en el navegador. No se suben a ningún sitio.
 - El logo de la banda ocupa el sitio del título. Si es solo un símbolo, marca "Poner también el nombre".
+- En el póster, arrastra a cualquiera para moverlo; con dos dedos, se agranda y se gira. Los retoques son de esa variación.
+- Estilos: grunge, pop, punk, psicodelia, synthwave y minimal, cada uno con sus paletas.
 - Formatos: A3 a 290 ppp (3400 × 4808), post (1080 × 1350) y story (1080 × 1920).
+- Se puede instalar como app y abrir sin conexión. El recortador queda guardado tras usarlo una vez.
 
 ## Añadir un estilo
 
-Crea una función en `src/styles/`, como `grunge.js` o `pop.js`, y regístrala en `STYLES`, en `src/render.js`. Se dibuja en unidades de 1000 de ancho y todo el azar sale de `rng`, para que la vista previa y el PNG coincidan.
+Crea una función en `src/styles/`, como `grunge.js` o `pop.js`, y regístrala en `STYLES`, en `src/render.js`. Las piezas comunes están en `src/styles/kit.js`. Se dibuja en unidades de 1000 de ancho y todo el azar sale de `rng`, para que la vista previa y el PNG coincidan.
 
 ## Publicar
 
