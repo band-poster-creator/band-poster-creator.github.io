@@ -1,0 +1,66 @@
+// Reparte el texto en líneas para que llene al máximo una caja de w × h.
+export function fitBlock(ctx, text, family, w, h, { gap = 0.1, maxRatio = 2.2 } = {}) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return { lines: [], height: 0 };
+  ctx.font = `100px ${family}`;
+  const measure = (s) => {
+    const m = ctx.measureText(s);
+    return {
+      text: s,
+      w: Math.max(1, m.width) / 100,
+      asc: m.actualBoundingBoxAscent / 100,
+      desc: Math.max(0, m.actualBoundingBoxDescent) / 100,
+    };
+  };
+
+  let best = null;
+  const cuts = Math.min(words.length - 1, 9);
+  for (let mask = 0; mask < 1 << cuts; mask++) {
+    const parts = [[words[0]]];
+    for (let i = 1; i < words.length; i++) {
+      if (i <= cuts && mask & (1 << (i - 1))) parts.push([words[i]]);
+      else parts[parts.length - 1].push(words[i]);
+    }
+    if (parts.length > 4) continue;
+    const lines = parts.map((p) => measure(p.join(' ')));
+    let sizes = lines.map((l) => w / l.w);
+    const min = Math.min(...sizes);
+    sizes = sizes.map((s) => Math.min(s, min * maxRatio));
+    const heights = lines.map((l, i) => (l.asc + l.desc) * sizes[i]);
+    const avg = heights.reduce((a, b) => a + b, 0) / lines.length;
+    const total = heights.reduce((a, b) => a + b, 0) + gap * avg * (lines.length - 1);
+    const k = Math.min(1, h / total);
+    const score = lines.reduce((s, l, i) => s + l.w * sizes[i] * k * heights[i] * k, 0);
+    if (!best || score > best.score) {
+      let y = 0;
+      const placed = lines.map((l, i) => {
+        const size = sizes[i] * k;
+        const line = { text: l.text, size, w: l.w * size, top: y, base: y + l.asc * size, h: heights[i] * k };
+        y += heights[i] * k + gap * avg * k;
+        return line;
+      });
+      best = { score, lines: placed, height: total * k, width: Math.max(...placed.map((l) => l.w)) };
+    }
+  }
+  return best;
+}
+
+// Tamaño para que una línea quepa en w sin pasar de max.
+export function fitSize(ctx, text, family, w, max) {
+  ctx.font = `100px ${family}`;
+  const m = ctx.measureText(text).width / 100;
+  return m ? Math.min(max, w / m) : max;
+}
+
+const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+export function parseDate(iso) {
+  const [y, m, d] = (iso || '').split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return {
+    weekday: DAYS[new Date(y, m - 1, d).getDay()].toUpperCase(),
+    day: String(d),
+    month: MONTHS[m - 1].toUpperCase(),
+  };
+}

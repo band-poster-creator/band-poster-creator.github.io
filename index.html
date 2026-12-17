@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1815">
+  <meta name="description" content="Crea el póster del próximo concierto de tu banda con vuestras fotos, sin subirlas a ningún sitio.">
+  <title>Band Poster Creator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b1815'/><path d='M9 6h14v20H9z' fill='%23f4eee3'/><path d='M9 17h14v9H9z' fill='%23d8301f'/></svg>">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-view="poster">
+  <form id="form" autocomplete="off">
+    <h1>Band Poster Creator</h1>
+
+    <section aria-labelledby="s1">
+      <h2 id="s1">Concierto</h2>
+      <label>Banda <input name="band" maxlength="60" placeholder="Nombre de la banda"></label>
+      <div class="pair">
+        <label>Fecha <input name="date" type="date"></label>
+        <label>Hora <input name="time" type="time"></label>
+      </div>
+      <label>Sala <input name="venue" maxlength="50" placeholder="Nombre del sitio"></label>
+      <label>Localización <input name="place" maxlength="70" placeholder="Calle y ciudad"></label>
+      <label>Algo más <input name="extra" maxlength="60" placeholder="Opcional: precio, teloneros"></label>
+    </section>
+
+    <section aria-labelledby="s2">
+      <h2 id="s2">Integrantes</h2>
+      <ul id="members"></ul>
+      <label class="file" id="drop">Añadir fotos<input id="photoInput" type="file" accept="image/*" multiple></label>
+      <p class="hint">Una foto por persona. No salen de tu navegador.</p>
+    </section>
+
+    <section aria-labelledby="s3">
+      <h2 id="s3">Logos</h2>
+      <div class="pair">
+        <div class="logo">
+          <label class="file"><span id="bandLogo">De la banda</span><input id="bandLogoInput" type="file" accept="image/*" aria-label="Logo de la banda"></label>
+          <button id="bandLogoRemove" type="button" class="x" hidden>Quitar</button>
+        </div>
+        <div class="logo">
+          <label class="file"><span id="logo">De la sala</span><input id="logoInput" type="file" accept="image/*" aria-label="Logo de la sala"></label>
+          <button id="logoRemove" type="button" class="x" hidden>Quitar</button>
+        </div>
+      </div>
+      <label id="nameToo" class="check" hidden><input id="showName" type="checkbox">Poner también el nombre de la banda</label>
+    </section>
+  </form>
+
+  <main>
+    <div class="options">
+      <div id="style" class="seg" role="group" aria-label="Estilo"></div>
+      <div id="format" class="seg" role="group" aria-label="Formato"></div>
+    </div>
+    <div id="stage" aria-busy="true"></div>
+    <div class="takes">
+      <button id="prev" type="button" aria-label="Variaciones anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="strip" role="group" aria-label="Variaciones"></div>
+      <button id="next" type="button" aria-label="Más variaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </main>
+
+  <div class="dock">
+    <div class="seg tabs" role="group" aria-label="Vista">
+      <button type="button" data-go="form">Datos</button>
+      <button type="button" data-go="poster">Póster</button>
+    </div>
+    <button id="download" type="button">Descargar</button>
+  </div>
+  <p id="status" role="status"></p>
+</body>
+</html>
