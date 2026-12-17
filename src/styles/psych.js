@@ -134,11 +134,11 @@ export function psych({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   if (data.logo) right -= drawVenueLogo(ctx, data.logo, { right, cy: (i0 + i1) / 2, maxW: 220, maxH: ih * 0.85, pad: 18, radius: 40 }) + 24;
   const cx = (55 + right) / 2;
   stack(ctx, [
-    { text: [info.when, info.hour].filter(Boolean).join('  ·  '), font: FONT, max: ih * 0.27, color: p.accent },
+    { text: [info.when, info.hour].filter(Boolean).join('  ·  '), font: FONT, max: ih * 0.27, color: p.accent, whole: true },
     { text: info.venue, font: FONT, max: ih * 0.4, color: '#fff8e4' },
     { text: info.place, font: '"Lilita One"', max: ih * 0.18, color: p.accent },
     { text: info.extra, font: '"Lilita One"', max: ih * 0.16, color: '#fff8e4' },
-  ], { x: cx, y0: i0, y1: i1, w: right - 55, align: 'center', gap: 0.34 });
+  ], { x: cx, y0: i0, y1: i1, w: right - 55, align: 'center', gap: 0.34, boost: z.boost });
   return p.bg;
 }
 psych.palettes = PALETTES;

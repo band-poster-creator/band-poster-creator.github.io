@@ -201,12 +201,12 @@ export function synth({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     },
   }) + 30;
   stack(ctx, [
-    { text: [info.when, info.hour].filter(Boolean).join('   '), font: FONT, max: ih * 0.25, color: p.glow },
+    { text: [info.when, info.hour].filter(Boolean).join('   '), font: FONT, max: ih * 0.25, color: p.glow, whole: true },
     { text: info.venue.toUpperCase(), font: FONT, max: ih * 0.38, color: '#ffffff' },
     { text: info.place, font: FONT, max: ih * 0.16, color: '#ffffff' },
     { text: info.extra, font: FONT, max: ih * 0.15, color: p.glow },
   ], {
-    x: 60, y0: i0, y1: i1, w: right - 60, gap: 0.4,
+    x: 60, y0: i0, y1: i1, w: right - 60, gap: 0.4, boost: z.boost,
     paint: (l, x, base) => {
       setShadow(ctx, scale, l.color === '#ffffff' ? p.accent : l.color, 16, 0, 0);
       ctx.fillText(l.text, x, base);

@@ -1,3 +1,5 @@
+import { makeCanvas } from './lib/canvas.js';
+
 export const W = 1000;
 
 export const FORMATS = {
@@ -9,16 +11,48 @@ export const FORMATS = {
 };
 
 // Reparto vertical del póster. Todo en unidades de 1000 de ancho.
-export function zones(rng, format, figs) {
+// `rows` es cuántas líneas de datos hay: con pocas, las fotos ganan ese sitio.
+export function zones(rng, format, figs, rows = 3) {
   const H = (W * format.px[1]) / format.px[0];
   const S = H - format.top - format.bottom;
   const y = (k) => format.top + S * k;
   const titleTop = rng.chance(0.5);
   const uncut = figs.filter((f) => !f.cut).length / Math.max(1, figs.length);
   const grid = figs.length > 1 && rng.chance(0.3 + uncut * 0.4);
+  const share = [0, 0.11, 0.16, 0.2][Math.min(3, rows)];
+  const boost = [1, 1.7, 1.2, 1][Math.min(3, rows)]; // un dato suelto va más grande
+  const top = 1 - share; // donde empiezan los datos
+  const base = { H, safe: [y(0), y(1)], titleTop, grid, share, boost, info: [y(top), y(1)] };
   return titleTop
-    ? { H, safe: [y(0), y(1)], titleTop, grid, title: [y(0), y(0.23)], figs: [y(grid ? 0.25 : 0.215), y(0.79)], panel: y(0.765), info: [y(0.8), y(1)] }
-    : { H, safe: [y(0), y(1)], titleTop, grid, title: [y(0.545), y(0.765)], figs: [y(0), y(0.55)], panel: y(0.52), info: [y(0.8), y(1)] };
+    ? { ...base, title: [y(0), y(0.23)], figs: [y(grid ? 0.25 : 0.215), y(top - 0.01)], panel: y(top - 0.035) }
+    : { ...base, title: [y(top - 0.255), y(top - 0.035)], figs: [y(0), y(top - 0.25)], panel: y(top - 0.28) };
+}
+
+// Alarga hacia abajo un recorte cortado por la cintura, repitiendo su borde.
+// Sirve para las filas de atrás: si no, se les ve el corte entre las cabezas de delante.
+const longer = new WeakMap();
+function extend(src, extra) {
+  const key = Math.ceil(extra * 10) / 10;
+  if (!longer.has(src)) longer.set(src, new Map());
+  const done = longer.get(src);
+  if (done.has(key)) return done.get(key);
+  const { width: w, height: h } = src;
+  const strip = Math.max(1, Math.round(h * 0.012));
+  const probe = makeCanvas(w, strip);
+  const px = probe.getContext('2d', { willReadFrequently: true });
+  px.drawImage(src, 0, h - strip, w, strip, 0, 0, w, strip);
+  const a = px.getImageData(0, 0, w, 1).data;
+  let solid = 0;
+  for (let i = 3; i < a.length; i += 4) if (a[i] > 128) solid++;
+  let out = null;
+  if (solid > w * 0.3) { // con los pies a la vista no hay nada que alargar
+    out = makeCanvas(w, h * (1 + key));
+    const ctx = out.getContext('2d');
+    ctx.drawImage(probe, 0, 0, w, strip, 0, h - strip, w, out.height - h + strip);
+    ctx.drawImage(src, 0, 0);
+  }
+  done.set(key, out);
+  return out;
 }
 
 // Grupo: figuras solapadas en 1, 2 o 3 filas, la de atrás más arriba.
@@ -54,6 +88,14 @@ export function groupLayout(rng, figs, [y0, y1]) {
       const h = p.h * z, w = p.w * z;
       const half = Math.min(w / 2, W / 2);
       const cx = Math.min(W - half * 0.85, Math.max(half * 0.85, p.cx + rng.f(-12, 12)));
+      const gap = y1 - p.bottom;
+      const long = p.fig.cut && gap > 1 ? extend(p.fig.src, gap / h) : null;
+      if (long) {
+        p.fig.src = long;
+        p.fig.ratio = long.width / long.height;
+        const tall = w / p.fig.ratio;
+        return { ...p, x: cx - w / 2 + dx, y: p.bottom - h + dy, w, h: tall, rot: rng.f(-0.045, 0.045) + turn, order: p.row * 10 + rng.next() };
+      }
       return { ...p, x: cx - w / 2 + dx, y: p.bottom - h + dy, w, h, rot: rng.f(-0.045, 0.045) + turn, order: p.row * 10 + rng.next() };
     })
     .sort((a, b) => a.order - b.order)

@@ -3,7 +3,7 @@ import { at, makeCanvas, polyPath } from '../lib/canvas.js';
 import { logoPlate } from '../lib/photo.js';
 import { outline } from '../lib/contour.js';
 import { tinted } from '../lib/logo.js';
-import { fitSize } from '../lib/text.js';
+import { fitSize, wrapFit } from '../lib/text.js';
 
 // Siempre gasta un número del azar: fijar el color no cambia la composición.
 export function choose(rng, list, fixed) {
@@ -26,17 +26,21 @@ export function midText(ctx, str, x, cy) {
   ctx.fillText(str, x, cy + ctx.measureText('H').actualBoundingBoxAscent / 2);
 }
 
-// Líneas apiladas que se ajustan a una caja. lines: { text, font, max, color }
-export function stack(ctx, lines, { x, y0, y1, w, align = 'left', gap = 0.3, paint }) {
-  const list = lines.filter((l) => l.text).map((l) => ({ ...l, size: fitSize(ctx, l.text, l.font, w, l.max) }));
+// Líneas apiladas que se ajustan a una caja; las largas se parten.
+// lines: { text, font, max, color, whole }; `whole` no se parte nunca.
+export function stack(ctx, lines, { x, y0, y1, w, align = 'left', gap = 0.3, boost = 1, paint }) {
+  const list = lines.filter((l) => l.text).flatMap((l) => {
+    const { lines: parts, size } = wrapFit(ctx, l.text, l.font, w, l.max * boost, l.whole ? 1 : 2);
+    return parts.map((text, i) => ({ ...l, text, size, gap: i ? 0.26 : gap }));
+  });
   if (!list.length) return;
-  const height = () => list.reduce((s, l, i) => s + l.size * (0.76 + (i ? gap : 0)), 0);
+  const height = () => list.reduce((s, l, i) => s + l.size * (0.76 + (i ? l.gap : 0)), 0);
   const k = Math.min(1, (y1 - y0) / height());
   for (const l of list) l.size *= k;
   let y = y0 + (y1 - y0 - height()) / 2;
   ctx.textAlign = align;
   list.forEach((l, i) => {
-    y += l.size * (i ? gap : 0);
+    y += l.size * (i ? l.gap : 0);
     ctx.font = `${l.size}px ${l.font}`;
     ctx.fillStyle = l.color;
     const base = y + l.size * 0.74;
@@ -44,6 +48,22 @@ export function stack(ctx, lines, { x, y0, y1, w, align = 'left', gap = 0.3, pai
     else ctx.fillText(l.text, x, base);
     y += l.size * 0.76;
   });
+}
+
+// Dirección y extras: juntos en una línea si caben bien; si no, por separado y partidos.
+export function smallLines(ctx, info, font, w, max, joint) {
+  const parts = [info.place, info.extra].filter(Boolean);
+  const all = parts.join(joint);
+  if (!all) return [];
+  if (fitSize(ctx, all, font, w, max) > max * 0.6) return [all];
+  return parts.flatMap((t) => wrapFit(ctx, t, font, w, max).lines);
+}
+
+// Reparte filas de alturas relativas para que nunca se salgan del alto disponible.
+export function fitRows(heights, gap) {
+  const total = heights.reduce((a, b) => a + b, 0) + gap * (heights.length - 1);
+  const k = Math.min(1, 1 / total);
+  return { k, total: total * k };
 }
 
 // Logo de la banda: entintado si es de un tono; con borde si tiene colores.

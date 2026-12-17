@@ -94,7 +94,7 @@ main {
 .seg button { flex: none; min-height: 38px; padding: 0 15px; border-radius: 7px; font-size: 15px; font-weight: 600; }
 .seg button:hover { background: #ffffff1a; }
 .seg button[aria-pressed=true] { background: var(--text); color: var(--ground); }
-#style { grid-area: style; max-width: calc(100% - 140px); overflow-x: auto; scrollbar-width: none; }
+#style { grid-area: style; max-width: calc(100% - 180px); overflow-x: auto; scrollbar-width: none; }
 .side { grid-area: side; align-self: center; display: grid; gap: 22px; justify-items: end; }
 .side .seg { flex-direction: column; width: 112px; }
 #colors { display: grid; grid-template-columns: repeat(2, 44px); gap: 8px; width: 112px; justify-content: center; }
@@ -112,7 +112,7 @@ main {
 #tools button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 600; }
 #tools button:hover:not(:disabled) { background: #3a332c; }
 #tools button:disabled { opacity: .45; }
-#tools svg, .takes svg, #share svg, .round svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#tools svg, .takes svg, #share svg, #more svg, .round svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .takes { grid-area: takes; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 .takes > button { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
@@ -127,11 +127,18 @@ main {
 .dock { position: fixed; top: 14px; right: 24px; }
 #share { display: none; }
 .tabs { display: none; }
-#download { min-height: 44px; padding: 0 22px; border-radius: 10px; font-weight: 700; background: var(--red); color: #fff; }
-#download:hover:not(:disabled) { background: #b92415; }
-#download:disabled { background: #7c3027; }
+.split { position: relative; display: flex; }
+#download, #more { min-height: 44px; font-weight: 700; background: var(--red); color: #fff; }
+#download { padding: 0 16px 0 20px; border-radius: 10px 0 0 10px; }
+#more { width: 42px; display: grid; place-items: center; border-radius: 0 10px 10px 0; border-left: 1px solid #ffffff59; }
+#download:hover:not(:disabled), #more:hover:not(:disabled) { background: #b92415; }
+#download:disabled, #more:disabled { background: #7c3027; }
+#menu { position: absolute; z-index: 4; right: 0; top: calc(100% + 8px); width: 230px; padding: 5px; border-radius: 12px; background: var(--panel); box-shadow: 0 8px 30px #000b; }
+#menu button { display: block; width: 100%; padding: 9px 12px; border-radius: 8px; text-align: left; font-weight: 600; }
+#menu button:hover, #menu button:focus-visible { background: #3a332c; }
+#menu small { display: block; font-size: 14px; font-weight: 400; color: var(--dim); }
 #status {
-  position: fixed; z-index: 2; left: calc(50% + 180px); bottom: 136px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 32px));
+  pointer-events: none; position: fixed; z-index: 2; left: calc(50% + 180px); bottom: 136px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 32px));
   margin: 0; padding: 10px 16px; border-radius: 8px; background: var(--text); color: var(--ground); font-size: 15px; font-weight: 600; text-align: center;
 }
 #status:empty { display: none; }
@@ -163,7 +170,9 @@ main {
   .tabs { display: flex; flex: 1; max-width: 260px; }
   .tabs button { flex: 1; min-height: 40px; padding: 0 6px; }
   #share { display: grid; place-items: center; flex: none; width: 46px; border-radius: 10px; background: var(--raise); }
-  #download { padding: 0 16px; }
+  #download { padding: 0 12px 0 14px; }
+  #more { width: 38px; }
+  #menu { top: auto; bottom: calc(100% + 14px); }
   #status { left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 /* Móvil bajito: las miniaturas ceden sitio al póster. */

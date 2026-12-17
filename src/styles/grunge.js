@@ -3,7 +3,7 @@ import { makeCanvas, hexToRgb, polyPath, setShadow, clearShadow, at, smoothstep 
 import { treat, fullCrop, coverCrop, logoPlate } from '../lib/photo.js';
 import { stains, wear, grain } from '../lib/noise.js';
 import { outline } from '../lib/contour.js';
-import { choose } from './kit.js';
+import { choose, smallLines, fitRows } from './kit.js';
 import { tinted } from '../lib/logo.js';
 import { fitBlock, fitSize } from '../lib/text.js';
 
@@ -15,7 +15,7 @@ const PALETTES = [
   { bg: '#cfc8b8', ink: '#15130f', paper: '#f1ece0', accent: '#b3201b', over: '#f1ece0' },
   { bg: '#d9a520', ink: '#17130a', paper: '#f3ecd8', accent: '#17130a' },
   { bg: '#5f7a70', ink: '#0f1513', paper: '#ebe6d6', accent: '#d8c63a' },
-  { bg: '#1b1a19', ink: '#0f0e0e', paper: '#e6e0d2', accent: '#c8451c', dark: true },
+  { bg: '#1b1a19', ink: '#0f0e0e', paper: '#e6e0d2', accent: '#c8451c', over: '#e6e0d2', dark: true },
   { bg: '#a8301f', ink: '#140c0a', paper: '#efe6d4', accent: '#140c0a', over: '#efe6d4' },
   { bg: '#93a0ab', ink: '#12161a', paper: '#edeae2', accent: '#d6471f' },
 ];
@@ -190,7 +190,9 @@ export function grunge({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
       }
     }
     if (!block.lines.length) return;
-    worn(0.95, (x) => {
+    // La letra pequeña aguanta menos desgaste antes de dejar de leerse.
+    const small = Math.min(...block.lines.map((l) => l.size));
+    worn(small < 70 ? 0.4 : small < 110 ? 0.7 : 0.92, (x) => {
       x.textAlign = 'left';
       block.lines.forEach((line) => {
         x.font = `${line.size}px ${titleFont}`;
@@ -297,13 +299,14 @@ export function grunge({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
       if (timeText) strip(timeText, MARKER, left + (w ? w + 12 : 0), y, avail - w - 12, h, z.titleTop && p.dark ? p.ink : light, z.titleTop && p.dark ? p.paper : p.ink);
     }],
     data.venue && [0.32, (y, h) => strip(data.venue.toUpperCase(), 'Anton', left, y, avail, h, p.paper, p.ink)],
-    (data.place || data.extra) && [0.2, (y, h) => strip([data.place, data.extra].filter(Boolean).join('  ·  '), TYPE, left, y, avail, h, p.paper, p.ink)],
+    ...smallLines(ctx, data, TYPE, avail - 36, ih * 0.145, '  ·  ').map((text) => [0.2, (y, h) => strip(text, TYPE, left, y, avail, h, p.paper, p.ink)]),
   ].filter(Boolean);
-  const used = rows.reduce((s, [k]) => s + k, 0) * ih + (rows.length - 1) * ih * 0.05;
-  let y = i0 + (ih - used) / 2;
+  for (const row of rows) row[0] *= z.boost;
+  const { k: squeeze, total } = fitRows(rows.map(([k]) => k), 0.05);
+  let y = i0 + (ih - total * ih) / 2;
   for (const [k, draw] of rows) {
-    draw(y, ih * k);
-    y += ih * (k + 0.05);
+    draw(y, ih * k * squeeze);
+    y += ih * (k + 0.05) * squeeze;
   }
   if (data.logo) {
     const k = Math.min(215 / data.logo.width, (ih * 0.78) / data.logo.height);

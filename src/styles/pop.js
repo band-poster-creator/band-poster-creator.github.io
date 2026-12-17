@@ -4,7 +4,7 @@ import { treat, fullCrop, coverCrop, logoPlate } from '../lib/photo.js';
 import { outline } from '../lib/contour.js';
 import { choose } from './kit.js';
 import { tinted } from '../lib/logo.js';
-import { fitBlock, fitSize } from '../lib/text.js';
+import { fitBlock, fitSize, wrapFit } from '../lib/text.js';
 
 const BOWLBY = '"Bowlby One"';
 const LILITA = '"Lilita One"';
@@ -292,17 +292,21 @@ export function pop({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     right -= w + 62;
   }
   const avail = right - left;
-  const line = (text, font, max, color) => ({
-    text, font, color, size: fitSize(ctx, text, font, avail, max),
-  });
+  const line = (text, font, max, color) => {
+    const { lines: parts, size } = wrapFit(ctx, text, font, avail, max * z.boost);
+    return parts.map((t) => ({ text: t, font, color, size }));
+  };
   const lines = [
-    data.time && { ...line(`${data.time} H`, BOWLBY, ih * 0.2, p.ink), pill: true },
+    data.time && line(`${data.time} H`, BOWLBY, ih * 0.2, p.ink).map((l) => ({ ...l, pill: true })),
     data.venue && line(data.venue.toUpperCase(), BOWLBY, ih * 0.3, '#ffffff'),
     data.place && line(data.place, LILITA, ih * 0.17, '#ffffff'),
     data.extra && line(data.extra, LILITA, ih * 0.15, p.pop),
-  ].filter(Boolean);
-  const gap = ih * 0.05;
+  ].filter(Boolean).flat();
+  let gap = ih * (lines.length > 4 ? 0.03 : 0.05);
   const lh = (l) => l.size * (l.pill ? 1.25 : 0.95);
+  const squeeze = Math.min(1, (ih * 1.04) / (lines.reduce((s, l) => s + lh(l), 0) + gap * (lines.length - 1)));
+  for (const l of lines) l.size *= squeeze;
+  gap *= squeeze;
   let y = cy - (lines.reduce((s, l) => s + lh(l), 0) + gap * (lines.length - 1)) / 2;
   ctx.textAlign = 'left';
   for (const l of lines) {

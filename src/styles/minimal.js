@@ -2,7 +2,7 @@
 import { W, gridLayout, figureInCell, turnFigure, titleBoxes } from '../layout.js';
 import { hexToRgb } from '../lib/canvas.js';
 import { treat, fullCrop } from '../lib/photo.js';
-import { fitBlock, fitSize } from '../lib/text.js';
+import { fitBlock, wrapFit } from '../lib/text.js';
 import { choose, mix, facts, drawBandLogo, drawVenueLogo } from './kit.js';
 
 const BOLD = '"Archivo Black"', TEXT = '"Archivo Variable"';
@@ -22,9 +22,11 @@ export function minimal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   const info = facts(data);
   const [s0, s1] = [z.safe[0] + 14, z.safe[1] - 14];
   const y = (k) => s0 + (s1 - s0) * k;
+  const i = z.share * 0.85; // parte del alto para los datos; 0 si no hay
+  const g = i ? 0.04 : 0;
   const area = z.titleTop
-    ? { title: [y(0), y(0.22)], cells: [y(0.255), y(0.79)], info: [y(0.83), y(1)] }
-    : { info: [y(0), y(0.17)], cells: [y(0.205), y(0.735)], title: [y(0.77), y(1)] };
+    ? { title: [y(0), y(0.22)], cells: [y(0.255), y(1 - i - g)], info: [y(1 - i), y(1)] }
+    : { info: [y(0), y(i)], cells: [y(i + g * 0.9), y(0.735)], title: [y(0.77), y(1)] };
 
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, W, H);
@@ -58,22 +60,27 @@ export function minimal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   // ---------- Título ----------
   const boxes = titleBoxes(area.title, data.bandLogo, data.band);
   if (boxes.logo) {
-    if (!boxes.text) boxes.logo.x = M;
+    const stacked = data.bandLogo.canvas.width > data.bandLogo.canvas.height * 1.8;
+    if (!boxes.text || stacked) boxes.logo.x = M;
     drawBandLogo(ctx, data.bandLogo, boxes.logo, 0, p.ink);
   }
   if (boxes.text && data.band) {
     const { cx, w, y0, y1 } = boxes.text;
+    // Todas las líneas al mismo cuerpo y con interlineado fijo.
     const block = fitBlock(ctx, data.band, BOLD, w, y1 - y0, { gap: 0.14, maxRatio: 1 });
-    const top = z.titleTop ? y0 : y1 - block.height;
+    const n = block.lines.length, lead = 0.98;
+    const size = Math.min(block.lines[0].size, (y1 - y0) / (0.8 + lead * (n - 1) + 0.16));
+    const height = size * (0.8 + lead * (n - 1) + 0.16);
+    const top = z.titleTop && !data.bandLogo ? y0 : y1 - height;
+    const left = data.bandLogo && boxes.logo.x + boxes.logo.w < cx - w / 2 ? cx - w / 2 : M - size * 0.04;
     ctx.fillStyle = p.ink;
     ctx.textAlign = 'left';
-    for (const l of block.lines) {
-      ctx.font = `${l.size}px ${BOLD}`;
-      ctx.fillText(l.text, data.bandLogo ? cx - w / 2 : M - l.size * 0.04, top + l.base);
-    }
+    ctx.font = `${size}px ${BOLD}`;
+    block.lines.forEach((l, k) => ctx.fillText(l.text, left, top + size * (0.8 + lead * k)));
   }
 
   // ---------- Datos en columnas ----------
+  if (!z.share) return p.bg;
   const [i0, i1] = area.info;
   const ih = i1 - i0;
   ctx.fillStyle = p.ink;
@@ -86,19 +93,31 @@ export function minimal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   ].map((c) => c.filter(Boolean)).filter((c) => c.length);
   const gap = 34;
   const colW = cols.length === 2 ? [(right - M - gap) * 0.4, (right - M - gap) * 0.6] : [right - M];
+  // Cuerpos pensados para tres líneas: con menos datos la zona es más baja, no la letra.
+  const unit = ih * Math.min(1.6, 0.17 / i);
   let x = M;
-  cols.forEach((lines, c) => {
-    let yy = i0 + 5 + ih * 0.1;
-    lines.forEach((text, i) => {
-      const bold = i === 0 || (c === 0 && cols.length > 1);
+  cols.forEach((texts, c) => {
+    const dates = cols.length > 1 ? c === 0 : !!(data.date || data.time);
+    const rows = texts.flatMap((text, k) => {
+      const bold = k === 0 || dates;
       const font = bold ? BOLD : TEXT;
-      const size = fitSize(ctx, text, font, colW[c], ih * (bold ? 0.24 : 0.17));
-      ctx.font = `${size}px ${font}`;
-      ctx.fillStyle = p.ink;
-      ctx.textAlign = 'left';
-      ctx.fillText(text, x, yy + ih * (bold ? 0.2 : 0.17));
-      yy += ih * 0.295;
+      const { lines, size } = wrapFit(ctx, text, font, colW[c], unit * (bold ? 0.23 : 0.18));
+      return lines.map((t, n) => ({ t, font, size, step: size * (n ? 1.08 : 1.28) }));
     });
+    // Las fechas comparten cuerpo: el de la línea más larga.
+    if (dates) {
+      const size = Math.min(...rows.map((r) => r.size));
+      for (const r of rows) Object.assign(r, { size, step: size * 1.2 });
+    }
+    const k = Math.min(1, (ih - 12) / rows.reduce((s, r) => s + r.step, 0));
+    let yy = i0 + 10;
+    ctx.fillStyle = p.ink;
+    ctx.textAlign = 'left';
+    for (const r of rows) {
+      yy += r.step * k;
+      ctx.font = `${r.size * k}px ${r.font}`;
+      ctx.fillText(r.t, x, yy - r.size * k * 0.12);
+    }
     x += colW[c] + gap;
   });
   return p.bg;

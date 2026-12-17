@@ -15,6 +15,7 @@ import { load, save } from './store.js';
 import { setupInstall, setupWorker, takeShared } from './pwa.js';
 import { setupWhen } from './when.js';
 import { setupEditor } from './edit.js';
+import { posterPdf } from './pdf.js';
 import { prepareLogo } from './lib/logo.js';
 import { toCanvas, toBlob, removeBg, placeholders } from './images.js';
 
@@ -31,9 +32,9 @@ const status = (text = '') => {
 };
 
 // ---------- Póster ----------
-const moveKey = (seed) => `${state.style}|${state.format}|${seed}`;
+const moveKey = (seed, format = state.format) => `${state.style}|${format}|${seed}`;
 
-function posterInput(seed = state.seeds[state.pos]) {
+function posterInput(seed = state.seeds[state.pos], format = state.format) {
   const f = state.fields;
   const empty = !Object.values(f).some(Boolean);
   const photos = state.members.map((m) => ({
@@ -44,8 +45,8 @@ function posterInput(seed = state.seeds[state.pos]) {
   const sample = empty ? { band: 'Vuestra banda', venue: 'La sala', place: 'Calle y ciudad', time: '21:30', date: '2027-01-23' } : {};
   const v = { ...f, ...sample };
   return {
-    style: state.style, format: state.format, seed, figs,
-    palette: state.palettes[state.style], moves: state.moves[moveKey(seed)],
+    style: state.style, format, seed, figs,
+    palette: state.palettes[state.style], moves: state.moves[moveKey(seed, format)],
     data: {
       band: state.bandLogo && !state.showName ? '' : v.band || '', bandLogo: state.bandLogo, time: v.time || '', date: parseDate(v.date), venue: v.venue || '',
       place: v.place || '', extra: v.extra || '', logo: state.logo?.canvas || null,
@@ -336,43 +337,93 @@ function show(view) {
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
 show('poster');
 
+function fileName(format, ext) {
+  const slug = [state.fields.band || 'poster', state.fields.date, state.style, format].filter(Boolean).join('-')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return `${slug}.${ext}`;
+}
+
+async function makeImage(format, type = 'image/png') {
+  const { canvas } = await renderPoster(posterInput(undefined, format));
+  const { width, height } = canvas;
+  const blob = await toBlob(canvas, type, 0.95);
+  canvas.width = 0; // en un móvil, un A3 abierto pesa demasiado para dejarlo ahí
+  return { blob, width, height };
+}
+
 // El último PNG se guarda: compartir a la segunda es inmediato.
 let png = { version: -1 };
 async function makePng() {
   if (png.version === version) return png;
   const started = version;
-  status('Creando el PNG…');
-  await new Promise((ok) => setTimeout(ok, 30));
-  const { canvas } = await renderPoster(posterInput());
-  const blob = await toBlob(canvas);
-  canvas.width = 0;
-  const slug = [state.fields.band || 'poster', state.fields.date, state.style, state.format].filter(Boolean).join('-')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  png = { version: started, blob, name: `${slug}.png` };
+  const { blob } = await makeImage(state.format);
+  png = { version: started, blob, name: fileName(state.format, 'png') };
   return png;
 }
 
-async function withPng(button, use) {
-  button.disabled = true;
-  try {
-    await use(await makePng());
-  } catch (e) {
-    console.error(e);
-    status('No se ha podido crear el PNG. Cierra otras pestañas y vuelve a intentarlo.');
-  } finally {
-    button.disabled = false;
-  }
-}
-
-$('download').onclick = () => withPng($('download'), ({ blob, name }) => {
+function saveFile(blob, name) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+// Mientras se crea un archivo no se puede pedir otro.
+const exportButtons = [$('download'), $('more'), $('share')];
+async function exporting(text, work) {
+  for (const b of exportButtons) b.disabled = true;
+  status(text);
+  await new Promise((ok) => setTimeout(ok, 30));
+  try {
+    await work();
+  } catch (e) {
+    console.error(e);
+    status('No se ha podido crear el archivo. Cierra otras pestañas y vuelve a intentarlo.');
+  } finally {
+    for (const b of exportButtons) b.disabled = false;
+  }
+}
+
+$('download').onclick = () => exporting('Creando el PNG…', async () => {
+  const { blob, name } = await makePng();
+  saveFile(blob, name);
   status('PNG descargado.');
 });
 
+const exports = {
+  pdf: () => exporting('Creando el PDF…', async () => {
+    const { blob, width, height } = await makeImage('a3', 'image/jpeg');
+    saveFile(await posterPdf(blob, width, height), fileName('a3', 'pdf'));
+    status('PDF descargado.');
+  }),
+  all: () => exporting('Creando los tres formatos…', async () => {
+    for (const format of Object.keys(FORMATS)) saveFile((await makeImage(format)).blob, fileName(format, 'png'));
+    status('Descargados A3, post y story.');
+  }),
+};
+
+function menu(open, focus = true) {
+  $('menu').hidden = !open;
+  $('more').setAttribute('aria-expanded', open);
+  if (focus) (open ? $('menu').firstElementChild : $('more')).focus();
+}
+$('more').onclick = () => menu($('menu').hidden);
+for (const b of $('menu').children) b.onclick = () => { menu(false); exports[b.dataset.get](); };
+$('menu').onkeydown = (e) => {
+  const items = [...$('menu').children], i = items.indexOf(document.activeElement);
+  const next = { ArrowDown: i + 1, ArrowUp: i - 1 + items.length }[e.key];
+  if (e.key === 'Escape') menu(false);
+  if (next === undefined) return;
+  e.preventDefault();
+  e.stopPropagation();
+  items[next % items.length].focus();
+};
+addEventListener('pointerdown', (e) => {
+  if (!$('menu').hidden && !e.target.closest('.split')) menu(false, false);
+});
+
 $('share').hidden = !navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] });
-$('share').onclick = () => withPng($('share'), async ({ blob, name }) => {
+$('share').onclick = () => exporting('Creando el PNG…', async () => {
+  const { blob, name } = await makePng();
   try {
     await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] });
     status();

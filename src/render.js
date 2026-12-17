@@ -33,7 +33,12 @@ export async function renderPoster({ style, format, seed, figs, data, width, mov
   ctx.imageSmoothingQuality = 'high';
   const rng = makeRng(`${style}-${seed}`);
   const people = figs.map((f) => ({ ...f, ...moves[f.id] }));
-  const z = zones(rng.sub('zones'), fmt, people);
-  const tint = draw({ ctx, H: z.H, scale, rng, zones: z, figs: people, data, palette });
+  // Sin sala, lo siguiente que haya ocupa su sitio, en grande.
+  const lines = [data.venue, data.place, data.extra].filter(Boolean);
+  const [venue = '', place = '', extra = ''] = data.venue ? [data.venue, data.place, data.extra] : lines;
+  const info = { ...data, venue, place, extra };
+  const rows = data.logo ? 3 : (data.date || data.time ? 1 : 0) + lines.length;
+  const z = zones(rng.sub('zones'), fmt, people, rows);
+  const tint = draw({ ctx, H: z.H, scale, rng, zones: z, figs: people, data: info, palette });
   return { canvas, tint, people: people.filter((f) => f.box), floor: style === 'minimal' ? Infinity : z.panel };
 }

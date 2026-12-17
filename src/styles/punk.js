@@ -5,7 +5,7 @@ import { treat, fullCrop, coverCrop } from '../lib/photo.js';
 import { wear, grain } from '../lib/noise.js';
 import { outline } from '../lib/contour.js';
 import { fitSize } from '../lib/text.js';
-import { choose, mix, facts, midText, drawBandLogo, drawVenueLogo, layer } from './kit.js';
+import { choose, mix, facts, midText, smallLines, fitRows, drawBandLogo, drawVenueLogo, layer } from './kit.js';
 
 const TYPE = '"Special Elite"';
 const LETTERS = ['Anton', '"Bowlby One"', TYPE, '"Archivo Black"', '"Permanent Marker"'];
@@ -216,12 +216,13 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   const rows = [
     info.hour && [info.hour, '"Archivo Black"', 0.26, PAPER, INK],
     info.venue && [info.venue.toUpperCase(), 'Anton', 0.36, '#ffffff', INK],
-    (info.place || info.extra) && [[info.place, info.extra].filter(Boolean).join('  /  '), TYPE, 0.19, p.accent, INK],
+    ...smallLines(ctx, info, TYPE, right - left - 30, ih * 0.14, '  /  ').map((text) => [text, TYPE, 0.19, p.accent, INK]),
   ].filter(Boolean);
-  const total = rows.reduce((s, x) => s + x[2], 0) * ih + (rows.length - 1) * ih * 0.04;
-  let y = cy - total / 2;
+  for (const row of rows) row[2] *= z.boost;
+  const { k: squeeze, total } = fitRows(rows.map((row) => row[2]), 0.04);
+  let y = cy - (total * ih) / 2;
   for (const [text, font, k, back, front] of rows) {
-    const h = ih * k;
+    const h = ih * k * squeeze;
     ctx.font = `100px ${font}`;
     const size = fitSize(ctx, text, font, right - left - 30, h * 0.74);
     ctx.font = `${size}px ${font}`;
@@ -233,7 +234,7 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
       ctx.textAlign = 'center';
       midText(ctx, text, 0, 0);
     });
-    y += h + ih * 0.04;
+    y += h + ih * 0.04 * squeeze;
   }
 
   return p.bg === INK || p.bg === PAPER ? p.accent : p.bg;

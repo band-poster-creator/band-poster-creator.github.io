@@ -52,6 +52,38 @@ export function fitSize(ctx, text, family, w, max) {
   return m ? Math.min(max, w / m) : max;
 }
 
+// Parte un texto largo en varias líneas si así queda más grande que encogiéndolo.
+export function wrapFit(ctx, text, family, w, max, maxLines = 2) {
+  // El símbolo de euro no se separa de su número.
+  const words = text.replace(/\s+€/g, '\u00a0€').split(/ +/).filter(Boolean);
+  let best = { lines: [text], size: fitSize(ctx, text, family, w, max) };
+  for (let n = 2; n <= Math.min(maxLines, words.length); n++) {
+    if (best.size > max * 0.6) break;
+    // Ancho mínimo con el que caben en n líneas, por búsqueda binaria.
+    ctx.font = `100px ${family}`;
+    const width = (t) => ctx.measureText(t).width / 100;
+    const pack = (limit) => {
+      const lines = [];
+      for (const word of words) {
+        const last = lines.length - 1;
+        if (last >= 0 && width(`${lines[last]} ${word}`) <= limit) lines[last] += ` ${word}`;
+        else lines.push(word);
+      }
+      return lines;
+    };
+    let lo = Math.max(...words.map(width)), hi = width(text);
+    for (let i = 0; i < 18; i++) {
+      const mid = (lo + hi) / 2;
+      if (pack(mid).length <= n) hi = mid;
+      else lo = mid;
+    }
+    const lines = pack(hi + 1e-6);
+    const size = Math.min(max * 0.78, w / Math.max(...lines.map(width)));
+    if (size > best.size * 1.15) best = { lines, size };
+  }
+  return best;
+}
+
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
