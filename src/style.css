@@ -14,22 +14,23 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; height: 100dvh; overflow: hidden; display: grid; grid-template-columns: 360px minmax(0, 1fr); background: var(--ground); }
+body { margin: 0; height: 100dvh; overflow: hidden; display: grid; grid-template: "head studio" auto "form studio" minmax(0, 1fr) / 360px minmax(0, 1fr); background: var(--ground); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible, .file:focus-within { outline: 2px solid #f0b429; outline-offset: 2px; }
 
 /* ---------- Datos ---------- */
-form { position: relative; overflow-y: auto; padding: 22px 24px 40px; background: var(--panel); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-h1 { display: flex; align-items: center; gap: 11px; margin: 0 0 28px; font-size: 21px; line-height: 1.1; font-weight: 800; font-stretch: 78%; }
-section { margin-bottom: 34px; }
+form { grid-area: form; position: relative; overflow-y: auto; padding: 22px 24px 40px; background: var(--panel); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+header { grid-area: head; background: var(--panel); }
+h1 { display: flex; align-items: center; gap: 11px; margin: 0; padding: 22px 24px 6px; background: var(--panel); font-size: 21px; line-height: 1.1; font-weight: 800; font-stretch: 78%; }
+form section { margin-bottom: 34px; }
 h2 { margin: 0 0 14px; font: 400 23px/1.1 'Permanent Marker', cursive; }
 label { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 500; color: var(--dim); }
 input:not([type]), #dateButton {
   display: block; width: 100%; min-width: 0; height: 46px; margin-top: 5px; padding: 0 13px; -webkit-appearance: none; appearance: none;
   font: inherit; font-size: 16px; color: var(--text); background: var(--raise); border: 1px solid transparent; border-radius: 8px;
 }
-input::placeholder { color: #94897a; opacity: 1; }
+input::placeholder { color: #9b9081; opacity: 1; }
 input:not([type]):hover, #dateButton:hover { border-color: var(--line); }
 input:not([type]):focus, #dateButton[aria-expanded=true] { outline: 0; border-color: var(--text); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -83,7 +84,7 @@ input[type=range] { display: block; width: 100%; height: 24px; margin: 0; accent
 /* ---------- Fecha y hora ---------- */
 .field { margin-bottom: 14px; font-size: 14px; font-weight: 500; color: var(--dim); }
 #dateButton { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#dateButton.empty { color: #94897a; }
+#dateButton.empty { color: #9b9081; }
 input[aria-invalid=true] { border-color: #ff9a8a !important; }
 .panel { margin: 0 0 16px; padding: 10px; background: var(--raise); border-radius: 10px; }
 .calHead { display: flex; align-items: center; justify-content: space-between; }
@@ -105,7 +106,10 @@ td[aria-selected=true] button { background: var(--text); color: var(--ground); f
 button.file { width: 100%; }
 
 /* ---------- Póster ---------- */
-main {
+
+.app { display: contents; }
+.studio {
+  grid-area: studio;
   min-width: 0; min-height: 0; display: grid; gap: 14px; padding: 14px 24px 16px;
   grid-template: "style style style" auto ". stage side" minmax(0, 1fr) "takes takes takes" auto / 132px minmax(0, 1fr) 132px;
   background: color-mix(in oklab, var(--tint) 34%, var(--ground)); transition: background .4s;
@@ -189,10 +193,13 @@ body:has(#undo:not([hidden])) #status { display: none; }
 /* ---------- Móvil y tableta: una vista cada vez ---------- */
 @media (max-width: 900px) {
   body { display: flex; flex-direction: column; }
-  form, main { flex: 1; width: 100%; }
-  [data-view=form] main, [data-view=poster] form { display: none; }
+  form, .studio { flex: 1; width: 100%; }
+  h1 { padding: 20px max(18px, env(safe-area-inset-right), calc(50% - 330px)) 0 max(18px, env(safe-area-inset-left), calc(50% - 330px)); }
+  /* En la vista del póster el título sigue ahí para lectores de pantalla. */
+  [data-view=poster] header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [data-view=form] .studio, [data-view=poster] form { display: none; }
   form { padding: 20px max(18px, env(safe-area-inset-right), calc(50% - 330px)) 32px max(18px, env(safe-area-inset-left), calc(50% - 330px)); }
-  main { gap: 10px; padding: 10px 12px 8px; grid-template: "style" auto "side" auto "stage" minmax(0, 1fr) "takes" auto / minmax(0, 1fr); }
+  .studio { gap: 10px; padding: 10px 12px 8px; grid-template: "style" auto "side" auto "stage" minmax(0, 1fr) "takes" auto / minmax(0, 1fr); }
   .seg button { padding: 0 13px; min-height: 40px; }
   #style { max-width: 100%; }
   .side { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; }
@@ -218,9 +225,12 @@ body:has(#undo:not([hidden])) #status { display: none; }
 @media (max-width: 900px) and (max-height: 620px) { #strip button { height: 56px; } }
 /* Móvil tumbado: el póster a un lado y los controles al otro. */
 @media (max-width: 900px) and (max-height: 480px) {
-  main { grid-template: "stage style" auto "stage side" auto "stage takes" minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); }
+  .studio { grid-template: "stage style" auto "stage side" auto "stage takes" minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); }
   .takes { align-self: end; }
   #strip button { height: min(96px, 26vh); }
+  h1 { padding-top: 8px; font-size: 17px; }
+  h1 img { width: auto; height: 28px; }
+  form { padding-top: 12px; }
 }
 /* En pantallas estrechas el texto del botón de cambio sobra: queda el icono. */
 @media (max-width: 420px) { #tools .label span { display: none; } }

@@ -19,8 +19,9 @@
   <script type="module" src="/src/main.js"></script>
 </head>
 <body data-view="poster">
-  <form id="form" autocomplete="off">
-    <h1><img src="./icons/mark.svg" alt="" width="34" height="40">Band Poster Creator</h1>
+  <header><h1><img src="./icons/mark.svg" alt="" width="34" height="40">Band Poster Creator</h1></header>
+  <main class="app">
+  <form id="form" autocomplete="off" aria-label="Datos del concierto">
 
     <section aria-labelledby="s1">
       <h2 id="s1">Concierto</h2>
@@ -63,7 +64,7 @@
     <p id="installHint" class="hint" hidden>Para instalarla en iPhone o iPad: Compartir y «Añadir a pantalla de inicio».</p>
   </form>
 
-  <main>
+  <div class="studio">
     <div id="style" class="seg" role="group" aria-label="Estilo"></div>
     <div class="side">
       <div id="format" class="seg" role="group" aria-label="Formato"></div>
@@ -87,9 +88,10 @@
       <div id="strip" role="group" aria-label="Variaciones"></div>
       <button id="next" type="button" aria-label="Más variaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
+  </div>
   </main>
 
-  <div class="dock">
+  <section class="dock" aria-label="Vista y descarga">
     <div class="seg tabs" role="group" aria-label="Vista">
       <button type="button" data-go="form">Datos</button>
       <button type="button" data-go="poster">Póster</button>
@@ -103,7 +105,7 @@
         <button type="button" role="menuitem" data-get="all">Los tres formatos<small>A3, post y story en PNG</small></button>
       </div>
     </div>
-  </div>
+  </section>
   <p id="status" role="status"></p>
   <div id="undo" role="status" hidden><span></span><button type="button">Deshacer</button></div>
   <div id="update" role="status" hidden>Hay una versión nueva. <button type="button">Actualizar</button></div>
