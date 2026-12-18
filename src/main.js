@@ -25,10 +25,11 @@ const demo = placeholders();
 const state = { style: 'grunge', format: 'a3', seeds: [1], pos: 0, fields: {}, members: [], logo: null, bandLogo: null, showName: false, palettes: {}, moves: {} };
 
 let statusTimer;
-const status = (text = '') => {
+// keep: el aviso se queda hasta el siguiente (mientras se crea un archivo).
+const status = (text = '', { keep = false } = {}) => {
   $('status').textContent = text;
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => { $('status').textContent = ''; }, 4000);
+  if (!keep) statusTimer = setTimeout(() => { $('status').textContent = ''; }, 4000);
 };
 
 // ---------- Póster ----------
@@ -587,7 +588,8 @@ function saveFile(blob, name) {
 const exportButtons = [$('download'), $('more'), $('share')];
 async function exporting(text, work) {
   for (const b of exportButtons) b.disabled = true;
-  status(text);
+  $('download').classList.add('busy');
+  status(text, { keep: true });
   await new Promise((ok) => setTimeout(ok, 30));
   try {
     await work();
@@ -596,6 +598,7 @@ async function exporting(text, work) {
     status('No se ha podido crear el archivo. Cierra otras pestañas y vuelve a intentarlo.');
   } finally {
     for (const b of exportButtons) b.disabled = false;
+    $('download').classList.remove('busy');
   }
 }
 
@@ -612,7 +615,11 @@ const exports = {
     status('PDF descargado.');
   }),
   all: () => exporting('Creando los tres formatos…', async () => {
-    for (const format of Object.keys(FORMATS)) saveFile((await makeImage(format)).blob, fileName(format, 'png'));
+    const all = Object.entries(FORMATS);
+    for (const [i, [format, { label }]] of all.entries()) {
+      status(`Creando ${i + 1} de ${all.length}: ${label}…`, { keep: true });
+      saveFile((await makeImage(format)).blob, fileName(format, 'png'));
+    }
     status('Descargados A3, post y story.');
   }),
 };

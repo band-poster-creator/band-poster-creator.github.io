@@ -166,6 +166,10 @@ button.file { width: 100%; }
 #more { width: 42px; display: grid; place-items: center; border-radius: 0 10px 10px 0; border-left: 1px solid #ffffff59; }
 #download:hover:not(:disabled), #more:hover:not(:disabled) { background: #b92415; }
 #download:disabled, #more:disabled { background: #7c3027; }
+/* Mientras se crea el archivo, un círculo que gira junto al texto. */
+#download.busy { cursor: progress; display: flex; align-items: center; gap: 8px; }
+#download.busy::before { content: ''; width: 14px; height: 14px; border: 2.5px solid #fff6; border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
 #menu { position: absolute; z-index: 4; right: 0; top: calc(100% + 8px); width: 230px; padding: 5px; border-radius: 12px; background: var(--panel); box-shadow: 0 8px 30px #000b; }
 #menu button { display: block; width: 100%; padding: 9px 12px; border-radius: 8px; text-align: left; font-weight: 600; }
 #menu button:hover, #menu button:focus-visible { background: #3a332c; }

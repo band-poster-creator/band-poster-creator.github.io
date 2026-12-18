@@ -13,5 +13,15 @@ if (log !== null) { const im = fs.readFileSync('x-pdf.png'); ok(`Ghostscript lo 
 const got = []; p.on('download', d => got.push(d)); await p.click('#more'); await p.click('[data-get=all]'); ok('tres descargas', await until(() => got.length === 3, 40000));
 for (const d of got) { await d.saveAs('x.png'); const f = fs.readFileSync('x.png'); const s = `${f.readUInt32BE(16)}x${f.readUInt32BE(20)}`; ok(`${d.suggestedFilename()} ${s}`, { a3: '3400x4808', post: '1080x1350', story: '1080x1920' }[d.suggestedFilename().match(/-(\w+)\.png/)?.[1]] === s); }
 ok('botones activos al acabar', await until(() => p.isEnabled('#download')));
+// En un móvil lento crear el PNG tarda más que lo que dura un aviso normal (4 s):
+// el «Creando…» y el círculo del botón tienen que seguir ahí hasta el final.
+const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+await p.evaluate(() => { window.__avisos = []; const t0 = performance.now(); new MutationObserver(() => window.__avisos.push([Math.round(performance.now() - t0), document.querySelector('#status').textContent, document.querySelector('#download').classList.contains('busy')])).observe(document.querySelector('#status'), { childList: true, characterData: true, subtree: true }); });
+const slow = p.waitForEvent('download', { timeout: 120000 }); await p.click('#download'); await slow;
+await until(async () => (await p.evaluate(() => window.__avisos.at(-1)?.[1])) === 'PNG descargado.', 20000);
+const avisos = await p.evaluate(() => window.__avisos); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+const fin = avisos.findIndex(([, t]) => t === 'PNG descargado.'), durante = avisos.slice(0, fin);
+ok(`aviso fijo mientras se crea (${avisos.at(fin)?.[0]} ms): ${avisos.map(([ms, t]) => `${ms}:${t || '∅'}`).join(' ')}`, fin > 0 && avisos[fin][0] > 4000 && durante.every(([, t, busy]) => t.startsWith('Creando') && busy));
+ok('el círculo se va al acabar', await until(async () => !(await p.evaluate(() => document.querySelector('#download').classList.contains('busy')))));
 const m = watch(await (await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true })).newPage()); await m.goto(process.argv[2]); await ready(m); await m.tap('#more'); const r = await m.locator('#menu').boundingBox(); ok('menú cabe en móvil pequeño', r.x >= 0 && r.x + r.width <= 320 && r.y >= 0 && r.y + r.height <= 568); await m.screenshot({ path: 'menu-m.png' });
 await b.close();
