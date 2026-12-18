@@ -8,7 +8,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // getMove(id) y setMove(id, move | null) guardan los retoques de la variación actual.
 // swap(a, b) cambia a dos personas de sitio; canSwap(id) dice si se puede.
-export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => false, swap }) {
+export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => false, swap, onSelect = () => {} }) {
   let shot = null; // último póster dibujado: { canvas, people, floor }
   let selected = null;
   let gesture = null;
@@ -64,7 +64,7 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
   }
 
   function select(id) {
-    if (selected !== id) frame.replaceChildren();
+    if (selected !== id) { frame.replaceChildren(); onSelect(id); }
     selected = id;
     picking = false;
     place();
@@ -177,7 +177,8 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
   for (const b of toolbar.querySelectorAll('[data-do]')) b.onclick = () => selected && actions[b.dataset.do]();
 
   addEventListener('keydown', (e) => {
-    if (!selected || gesture || e.target.closest?.('input')) return;
+    // Las flechas en el formulario son suyas (orden de la lista, deslizadores).
+    if (!selected || gesture || e.defaultPrevented || e.target.closest?.('input, form')) return;
     const step = e.shiftKey ? 40 : 10;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (e.key === 'Escape') return picking ? actions.cancel() : select(null);

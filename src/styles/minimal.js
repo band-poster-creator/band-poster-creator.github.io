@@ -101,7 +101,7 @@ export function minimal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     const rows = texts.flatMap((text, k) => {
       const bold = k === 0 || dates;
       const font = bold ? BOLD : TEXT;
-      const { lines, size } = wrapFit(ctx, text, font, colW[c], unit * (bold ? 0.23 : 0.18));
+      const { lines, size } = wrapFit(ctx, text, font, colW[c], unit * (bold ? 0.23 : 0.18) * z.boost); // un dato suelto, más grande
       return lines.map((t, n) => ({ t, font, size, step: size * (n ? 1.08 : 1.28) }));
     });
     // Las fechas comparten cuerpo: el de la línea más larga.

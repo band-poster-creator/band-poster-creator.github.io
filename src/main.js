@@ -58,6 +58,7 @@ const editor = setupEditor({
   stage: $('stage'), toolbar: $('tools'),
   getMove: (id) => state.moves[moveKey(state.seeds[state.pos])]?.[id],
   setMove(id, move) {
+    remember(`move:${id}`);
     const key = moveKey(state.seeds[state.pos]);
     const moves = { ...state.moves[key] };
     if (move) moves[id] = move;
@@ -67,6 +68,11 @@ const editor = setupEditor({
   },
   canSwap: (id) => state.members.length > 1 && state.members.some((m) => m.id === id),
   swap: (a, b) => swapMembers(a, b),
+  onSelect(id) {
+    picked = id;
+    for (const li of $('members').children) li.classList.toggle('on', li.dataset.id === id);
+    $('members').querySelector('.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  },
 });
 
 // Un dibujo cada vez; si llegan cambios mientras tanto, se repite con lo último.
@@ -162,6 +168,68 @@ async function persist() {
   }
 }
 
+// ---------- Deshacer ----------
+// Guarda personas (con su tamaño y recorte) y retoques antes de cada cambio.
+// Los textos del formulario ya tienen el deshacer propio del navegador.
+let picked = null; // persona seleccionada en el póster
+const history = { back: [], ahead: [], key: '', at: 0 };
+const snapshot = () => ({ members: state.members.map((m) => [m, m.zoom, m.useCut]), moves: JSON.stringify(state.moves) });
+
+// `key` agrupa cambios seguidos de lo mismo, como arrastrar el tamaño.
+function remember(key = '') {
+  const now = Date.now();
+  const same = key && key === history.key && now - history.at < 1200;
+  history.key = key;
+  history.at = now;
+  if (same) return;
+  history.back.push(snapshot());
+  if (history.back.length > 60) history.back.shift();
+  history.ahead.length = 0;
+}
+
+function restore(snap) {
+  state.members = snap.members.map(([m, zoom, useCut]) => Object.assign(m, { zoom, useCut }));
+  state.moves = JSON.parse(snap.moves);
+  // Si se quitó antes de recortarla, el recorte quedó sin hacer.
+  for (const m of state.members) if (!m.cut && !m.error && !m.queued) enqueueCut(m);
+  history.key = '';
+  renderMembers();
+  changed();
+}
+
+function undo(redo = false) {
+  const [from, to] = redo ? [history.ahead, history.back] : [history.back, history.ahead];
+  if (!from.length) return status(redo ? 'No hay nada que rehacer.' : 'No hay nada que deshacer.');
+  to.push(snapshot());
+  restore(from.pop());
+  hideUndo();
+  status(redo ? 'Rehecho.' : 'Deshecho.');
+}
+
+let undoTimer;
+function offerUndo(text) {
+  $('status').textContent = '';
+  $('undo').firstChild.textContent = text + ' ';
+  $('undo').hidden = false;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 6000);
+}
+function hideUndo() {
+  clearTimeout(undoTimer);
+  $('undo').hidden = true;
+}
+$('undo').querySelector('button').onclick = () => undo();
+
+addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  // Dentro de un campo de texto manda el deshacer del navegador.
+  if (e.target.matches?.('input:not([type]), input[type=text], textarea')) return;
+  e.preventDefault();
+  undo(key === 'y' || e.shiftKey);
+});
+
 // ---------- Integrantes ----------
 // El orden de la lista es el orden en el póster, de izquierda a derecha.
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -169,7 +237,8 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
 
 function memberRow(m, i) {
   const li = document.createElement('li');
-  li.className = 'member';
+  li.className = picked === m.id ? 'member on' : 'member';
+  li.dataset.id = m.id;
   const name = `persona ${i + 1}`;
 
   const grip = Object.assign(document.createElement('button'), { type: 'button', className: 'grip', innerHTML: GRIP });
@@ -179,10 +248,7 @@ function memberRow(m, i) {
     const to = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: state.members.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    if (moveMember(i, to)) {
-      $('members').children[to].querySelector('.grip').focus();
-      status(`Ahora es la persona ${to + 1}.`);
-    }
+    if (moveMember(i, to)) $('members').children[to].querySelector('.grip').focus();
   };
 
   const pic = document.createElement('div');
@@ -207,7 +273,7 @@ function memberRow(m, i) {
   if (m.cut) {
     first.className = 'check';
     const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: m.useCut });
-    box.onchange = () => { m.useCut = box.checked; renderMembers(); changed(); };
+    box.onchange = () => { remember(); m.useCut = box.checked; renderMembers(); changed(); };
     first.append(box, 'Quitar fondo');
   } else {
     first.className = m.error ? 'state bad' : 'state';
@@ -219,13 +285,21 @@ function memberRow(m, i) {
   size.textContent = 'Tamaño';
   const range = Object.assign(document.createElement('input'), { type: 'range', min: 0.6, max: 1.6, step: 0.05 });
   range.value = m.zoom;
-  range.oninput = () => { m.zoom = Number(range.value); changed({ wait: 120 }); };
+  range.oninput = () => { remember(`zoom:${m.id}`); m.zoom = Number(range.value); changed({ wait: 120 }); };
   size.append(range);
   body.append(first, size);
 
   const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'remove', innerHTML: CROSS });
   remove.setAttribute('aria-label', `Quitar a la ${name}`);
-  remove.onclick = () => { state.members = state.members.filter((o) => o !== m); renderMembers(); changed(); };
+  remove.onclick = () => {
+    remember();
+    state.members = state.members.filter((o) => o !== m);
+    renderMembers();
+    changed();
+    offerUndo(`Has quitado a la ${name}.`);
+    // El foco pasa a la fila siguiente, o al botón de añadir.
+    ($('members').children[Math.min(i, state.members.length - 1)]?.querySelector('.remove') || $('photoInput')).focus();
+  };
 
   li.append(grip, pic, body, remove);
   return li;
@@ -238,10 +312,12 @@ function renderMembers() {
 
 function moveMember(from, to) {
   if (to < 0 || to >= state.members.length || to === from) return false;
+  remember();
   const [m] = state.members.splice(from, 1);
   state.members.splice(to, 0, m);
   renderMembers();
   changed();
+  offerUndo(`Ahora es la persona ${to + 1}.`);
   return true;
 }
 
@@ -250,6 +326,7 @@ function moveMember(from, to) {
 function swapMembers(a, b) {
   const i = state.members.findIndex((m) => m.id === a), j = state.members.findIndex((m) => m.id === b);
   if (i < 0 || j < 0) return false;
+  remember();
   [state.members[i], state.members[j]] = [state.members[j], state.members[i]];
   const mix = (own, spot) => {
     const r = { dx: spot?.dx || 0, dy: spot?.dy || 0, turn: spot?.turn || 0, grow: own?.grow ?? 1 };
@@ -263,6 +340,7 @@ function swapMembers(a, b) {
   }
   renderMembers();
   changed();
+  offerUndo(`Cambiadas de sitio la persona ${i + 1} y la ${j + 1}.`);
   return true;
 }
 
@@ -317,7 +395,9 @@ function enqueueCut(m) {
     m.progress = text;
     if (m.stateEl) m.stateEl.textContent = text;
   };
+  m.queued = true;
   queue = queue.then(async () => {
+    m.queued = false;
     if (!state.members.includes(m)) return;
     try {
       tell('Preparando el recorte…');
