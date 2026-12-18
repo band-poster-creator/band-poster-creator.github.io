@@ -1,0 +1,17 @@
+import { launch, ok, watch, ready, until } from './lib.mjs'; import fs from 'fs'; import { execFileSync } from 'child_process';
+const b = await launch(); const p = watch(await (await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true })).newPage());
+await p.goto(process.argv[2]); await ready(p); await p.fill('[name=band]', 'Los Ángeles'); await p.click('#style [data-value=punk]'); await ready(p);
+await p.focus('#more'); await p.keyboard.press('Enter'); ok('menú abre y enfoca', await p.evaluate(() => document.activeElement.dataset.get === 'pdf'));
+await p.screenshot({ path: 'menu.png' }); await p.keyboard.press('ArrowDown'); ok('flechas', await p.evaluate(() => document.activeElement.dataset.get === 'all'));
+await p.keyboard.press('Escape'); ok('Escape cierra y devuelve el foco', await p.isHidden('#menu') && await p.evaluate(() => document.activeElement.id === 'more'));
+await p.click('#more'); const [pdf] = await Promise.all([p.waitForEvent('download'), p.click('[data-get=pdf]')]); await pdf.saveAs('x.pdf');
+ok(`${pdf.suggestedFilename()} ${(fs.statSync('x.pdf').size / 1e6).toFixed(1)} MB`, pdf.suggestedFilename() === 'los-angeles-punk-a3.pdf');
+const raw = fs.readFileSync('x.pdf'), txt = raw.toString('latin1'); const xref = Number(txt.match(/startxref\n(\d+)/)[1]); ok('índice del PDF correcto', txt.slice(xref, xref + 4) === 'xref' && [...txt.slice(xref).matchAll(/(\d{10}) 00000 n/g)].every((m, i) => txt.slice(+m[1]).startsWith(`${i + 1} 0 obj`)));
+// Ghostscript es opcional: si no está instalado, se avisa y se sigue.
+let log = null; try { log = execFileSync('gs', ['-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=png16m', '-r72', '-sOutputFile=x-pdf.png', 'x.pdf']).toString(); } catch (e) { if (e.code !== 'ENOENT') throw e; console.log('--   sin Ghostscript: no se comprueba que el PDF se abra'); }
+if (log !== null) { const im = fs.readFileSync('x-pdf.png'); ok(`Ghostscript lo abre sin avisos, ${im.readUInt32BE(16)}x${im.readUInt32BE(20)} pt`, im.readUInt32BE(16) === 842 && im.readUInt32BE(20) === 1191 && !/error|warning|repaired/i.test(log)); }
+const got = []; p.on('download', d => got.push(d)); await p.click('#more'); await p.click('[data-get=all]'); ok('tres descargas', await until(() => got.length === 3, 40000));
+for (const d of got) { await d.saveAs('x.png'); const f = fs.readFileSync('x.png'); const s = `${f.readUInt32BE(16)}x${f.readUInt32BE(20)}`; ok(`${d.suggestedFilename()} ${s}`, { a3: '3400x4808', post: '1080x1350', story: '1080x1920' }[d.suggestedFilename().match(/-(\w+)\.png/)?.[1]] === s); }
+ok('botones activos al acabar', await until(() => p.isEnabled('#download')));
+const m = watch(await (await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true })).newPage()); await m.goto(process.argv[2]); await ready(m); await m.tap('#more'); const r = await m.locator('#menu').boundingBox(); ok('menú cabe en móvil pequeño', r.x >= 0 && r.x + r.width <= 320 && r.y >= 0 && r.y + r.height <= 568); await m.screenshot({ path: 'menu-m.png' });
+await b.close();

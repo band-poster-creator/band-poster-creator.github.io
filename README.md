@@ -27,6 +27,18 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 
 Crea una función en `src/styles/`, como `grunge.js` o `pop.js`, y regístrala en `STYLES`, en `src/render.js`. Las piezas comunes están en `src/styles/kit.js`. Se dibuja en unidades de 1000 de ancho y todo el azar sale de `rng`, para que la vista previa y el PNG coincidan.
 
+## Pruebas
+
+```sh
+npx playwright install chromium   # la primera vez
+npm test                          # compila y prueba la versión de producción
+npm test -- order undo            # solo algunas
+npm test -- --url https://band-poster-creator.github.io/   # contra la web publicada
+npm run perf                      # velocidad con el procesador 4 veces más lento
+```
+
+Son pruebas de punta a punta en `test/`: recortan fotos de verdad, arrastran y reordenan, descargan PNG y PDF, comprueban la app sin conexión y la accesibilidad con axe. Si está instalado Ghostscript, además abren el PDF. Las capturas y registros quedan en `test/out`. La foto de prueba es la de la astronauta Eileen Collins (NASA, dominio público), que trae scikit-image como imagen de ejemplo.
+
 ## Publicar
 
 Cada cambio en `main` se publica solo en GitHub Pages.
