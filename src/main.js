@@ -83,7 +83,8 @@ async function draw() {
   try {
     do {
       again = false;
-      const shot = await renderPoster({ ...posterInput(), width: 1000 });
+      drawnWidth = previewWidth();
+      const shot = await renderPoster({ ...posterInput(), width: drawnWidth });
       shot.canvas.setAttribute('role', 'img');
       shot.canvas.setAttribute('aria-label', 'Vista previa del póster');
       $('poster').replaceChildren(shot.canvas);
@@ -96,7 +97,7 @@ async function draw() {
     status('No se ha podido dibujar el póster. Prueba otra variación.');
   } finally {
     drawing = false;
-    if (!drawTimer) {
+    if (!drawTimer && !stale) {
       $('stage').setAttribute('aria-busy', 'false');
       drawStrip();
     }
@@ -143,17 +144,47 @@ async function drawStrip() {
 
 let drawTimer = 0, saveTimer;
 let version = 0;
+let stale = false; // hay cambios sin dibujar porque el póster no se ve
 function changed({ wait = 0 } = {}) {
   version++;
   clearTimeout(drawTimer);
   stripRun++;
   $('stage').setAttribute('aria-busy', 'true');
-  drawTimer = setTimeout(() => { drawTimer = 0; draw(); }, wait);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(persist, 400);
+  // En el móvil, mientras se rellenan los datos el póster está oculto:
+  // se dibuja al volver a él, no con cada letra.
+  stale = !$('poster').offsetWidth;
+  if (stale) { drawTimer = 0; return; }
+  drawTimer = setTimeout(() => { drawTimer = 0; draw(); }, wait);
 }
 
+// Resolución de la vista previa: la que ocupa en pantalla, sin pasar de 1000.
+let drawnWidth = 0;
+function previewWidth() {
+  const box = $('poster');
+  const [pw, ph] = FORMATS[state.format].px;
+  const css = Math.min(box.clientWidth, (box.clientHeight * pw) / ph);
+  return Math.max(500, Math.min(1000, Math.ceil((css * devicePixelRatio) / 100) * 100 || 1000));
+}
+// Al volver a la vista del póster, o si se agranda la ventana, se redibuja.
+new ResizeObserver(() => {
+  if (!$('poster').offsetWidth) return;
+  if (stale || (drawnWidth && previewWidth() > drawnWidth)) changed(); // solo después del primer dibujo
+}).observe($('poster'));
+
+// Si se cierra o se cambia de app justo después de un cambio, se guarda ya.
+function flush() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  persist();
+}
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => document.hidden && flush());
+
 async function persist() {
+  saveTimer = 0;
   const seeds = state.seeds.slice(pageStart(), pageStart() + PAGE);
   const moves = Object.fromEntries(Object.entries(state.moves).filter(([k]) => seeds.includes(Number(k.split('|')[2]))));
   try {

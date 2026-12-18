@@ -30,30 +30,89 @@ function simplifyLoop(p, tol) {
   return [...simplifyOpen(p.slice(0, idx + 1), tol).slice(0, -1), ...simplifyOpen([...p.slice(idx), p[0]], tol).slice(0, -1)];
 }
 
+// Distancia al cuadrado de cada punto al píxel opaco más cercano, exacta
+// (Felzenszwalb y Huttenlocher): una pasada por columnas y otra por filas.
+function distances(m, W, H) {
+  const BIG = 1e10;
+  const d = new Float64Array(W * H);
+  for (let i = 0; i < d.length; i++) d[i] = m[i] ? 0 : BIG;
+  const n = Math.max(W, H);
+  const f = new Float64Array(n), out = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  const pass = (len) => {
+    let k = 0;
+    v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+    for (let q = 1; q < len; q++) {
+      let s;
+      while ((s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k])) <= z[k]) k--;
+      v[++k] = q; z[k] = s; z[k + 1] = Infinity;
+    }
+    k = 0;
+    for (let q = 0; q < len; q++) {
+      while (z[k + 1] < q) k++;
+      out[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+    }
+  };
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) f[y] = d[y * W + x];
+    pass(H);
+    for (let y = 0; y < H; y++) d[y * W + x] = out[y];
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) f[x] = d[y * W + x];
+    pass(W);
+    for (let x = 0; x < W; x++) d[y * W + x] = out[x];
+  }
+  return d;
+}
+
+// Los contornos ya calculados, por foto: al redibujar (escribir, cambiar de
+// variación) casi siempre se piden los mismos.
+const done = new WeakMap();
+
 // Contorno exterior de un recorte, separado `margin` de la figura.
 // Devuelve polígonos en las mismas unidades que w × h: quedan nítidos a cualquier tamaño.
 export function outline(src, w, h, margin, tolerance, minArea = 0.02) {
-  const cell = h / GRID;
-  const r = Math.max(1, margin / cell);
-  const pad = Math.ceil(r) + 2;
-  const gw = Math.max(1, Math.round(w / cell)), gh = GRID;
+  const key = `${Math.round(w * 10)}|${Math.round(h * 10)}|${margin}|${tolerance}|${minArea}`;
+  if (!done.has(src)) done.set(src, new Map());
+  const mine = done.get(src);
+  if (mine.has(key)) return mine.get(key);
+  if (mine.size > 60) mine.clear();
+  const loops = trace(src, w, h, margin, tolerance, minArea);
+  mine.set(key, loops);
+  return loops;
+}
+
+// Campo de distancias de una figura a un tamaño. Con margen de sobra (80 unidades)
+// para que todos los halos de la figura compartan el mismo.
+const fields = new WeakMap();
+function field(src, gw, gh, pad) {
+  if (!fields.has(src)) fields.set(src, new Map());
+  const mine = fields.get(src);
+  const key = `${gw}|${gh}|${pad}`;
+  if (mine.has(key)) return mine.get(key);
   const c = makeCanvas(gw, gh);
   const cx = c.getContext('2d', { willReadFrequently: true });
   cx.drawImage(src, 0, 0, gw, gh);
   const a = cx.getImageData(0, 0, gw, gh).data;
   const W = gw + pad * 2, H = gh + pad * 2;
   const m = new Uint8Array(W * H);
-
-  const disc = [];
-  for (let y = -pad; y <= pad; y++) for (let x = -pad; x <= pad; x++) if (x * x + y * y <= r * r) disc.push(y * W + x);
-  const on = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && a[(y * gw + x) * 4 + 3] > 110;
   for (let y = 0; y < gh; y++)
-    for (let x = 0; x < gw; x++) {
-      if (!on(x, y)) continue;
-      const i = (y + pad) * W + x + pad;
-      if (on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1)) m[i] = 1;
-      else for (const o of disc) m[i + o] = 1;
-    }
+    for (let x = 0; x < gw; x++) if (a[(y * gw + x) * 4 + 3] > 110) m[(y + pad) * W + x + pad] = 1;
+  if (mine.size > 12) mine.clear();
+  const out = { W, H, dist: distances(m, W, H) };
+  mine.set(key, out);
+  return out;
+}
+
+function trace(src, w, h, margin, tolerance, minArea) {
+  const cell = h / GRID;
+  const r = Math.max(1, margin / cell);
+  const pad = Math.ceil(Math.max(r, 80 / cell)) + 2;
+  const gw = Math.max(1, Math.round(w / cell)), gh = GRID;
+  const { W, H, dist } = field(src, gw, gh, pad);
+  // Engordar la figura `r` celdas: todo lo que queda a esa distancia o menos.
+  const m = new Uint8Array(W * H);
+  for (let i = 0; i < m.length; i++) m[i] = dist[i] <= r * r ? 1 : 0;
 
   // Aristas entre dentro y fuera, encadenadas en bucles.
   const edges = new Map();

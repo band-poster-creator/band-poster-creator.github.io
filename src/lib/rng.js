@@ -14,6 +14,7 @@ export function makeRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   return {
+    key: String(seed), // identifica la secuencia: sirve para guardar lo ya calculado
     next,
     f: (min, max) => min + next() * (max - min),
     i: (min, max) => Math.floor(min + next() * (max - min + 1)),
