@@ -91,6 +91,7 @@ async function draw() {
       $('poster').replaceChildren(shot.canvas);
       document.documentElement.style.setProperty('--tint', shot.tint);
       editor.update(shot);
+      renderSample();
       await new Promise((ok) => setTimeout(ok));
     } while (again);
   } catch (e) {
@@ -104,6 +105,20 @@ async function draw() {
     }
   }
 }
+
+// Mientras falten datos o fotos, el póster lleva los de ejemplo: se avisa y se lleva a ponerlos.
+function renderSample() {
+  const noText = !Object.values(state.fields).some(Boolean) && !state.bandLogo;
+  const noPeople = !state.members.length;
+  $('sample').hidden = !noText && !noPeople;
+  $('sample').firstChild.textContent = noText && noPeople ? 'Es un ejemplo' : noText ? 'Los textos son de ejemplo' : 'Las personas son de ejemplo';
+}
+$('sample').querySelector('button').onclick = () => {
+  show('form');
+  const target = Object.values(state.fields).some(Boolean) ? $('photoInput') : form.elements.band;
+  target.scrollIntoView({ block: 'center' });
+  target.focus({ preventScroll: true });
+};
 
 // ---------- Tira de variaciones ----------
 const PAGE = 6;
