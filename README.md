@@ -16,6 +16,7 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 - Las fotos se procesan y se guardan en el navegador. No se suben a ningún sitio.
 - El logo de la banda ocupa el sitio del título. Si es solo un símbolo, marca "Poner también el nombre".
 - En el póster, arrastra a cualquiera para moverlo; con dos dedos, se agranda y se gira. Los retoques son de esa variación.
+- El orden de la lista de integrantes es el orden en el póster: arrástralos por el asa (o usa las flechas del teclado). En el póster también puedes tocar a alguien, pulsar «Cambiar de sitio» y tocar a otra persona.
 - Estilos: grunge, pop, punk, psicodelia, synthwave y minimal, cada uno con sus paletas.
 - Además del PNG, descarga el A3 en PDF para la imprenta o los tres formatos a la vez.
 - Formatos: A3 a 290 ppp (3400 × 4808), post (1080 × 1350) y story (1080 × 1920).

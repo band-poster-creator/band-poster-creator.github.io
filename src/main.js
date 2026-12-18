@@ -65,6 +65,8 @@ const editor = setupEditor({
     state.moves[key] = moves;
     changed();
   },
+  canSwap: (id) => state.members.length > 1 && state.members.some((m) => m.id === id),
+  swap: (a, b) => swapMembers(a, b),
 });
 
 // Un dibujo cada vez; si llegan cambios mientras tanto, se repite con lo último.
@@ -161,20 +163,46 @@ async function persist() {
 }
 
 // ---------- Integrantes ----------
+// El orden de la lista es el orden en el póster, de izquierda a derecha.
+const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
 function memberRow(m, i) {
   const li = document.createElement('li');
-  const name = `foto ${i + 1}`;
+  li.className = 'member';
+  const name = `persona ${i + 1}`;
+
+  const grip = Object.assign(document.createElement('button'), { type: 'button', className: 'grip', innerHTML: GRIP });
+  grip.setAttribute('aria-label', `Cambiar el orden de la ${name}. Usa las flechas arriba y abajo.`);
+  grip.onpointerdown = (e) => dragMember(e, li, i);
+  grip.onkeydown = (e) => {
+    const to = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: state.members.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (moveMember(i, to)) {
+      $('members').children[to].querySelector('.grip').focus();
+      status(`Ahora es la persona ${to + 1}.`);
+    }
+  };
+
+  const pic = document.createElement('div');
+  pic.className = 'pic';
   const thumb = document.createElement('img');
   thumb.className = 'thumb';
-  thumb.alt = name;
+  thumb.alt = `Foto de la ${name}`;
   const shown = m.useCut && m.cut ? m.cut : m.photo;
   const mini = document.createElement('canvas');
-  const k = 152 / Math.max(shown.width, shown.height);
+  const k = 160 / Math.max(shown.width, shown.height);
   mini.width = shown.width * k;
   mini.height = shown.height * k;
   mini.getContext('2d').drawImage(shown, 0, 0, mini.width, mini.height);
   thumb.src = mini.toDataURL();
+  const num = Object.assign(document.createElement('span'), { className: 'num', textContent: i + 1 });
+  num.setAttribute('aria-hidden', 'true');
+  pic.append(thumb, num);
 
+  const body = document.createElement('div');
+  body.className = 'body';
   const first = document.createElement(m.cut ? 'label' : 'div');
   if (m.cut) {
     first.className = 'check';
@@ -186,24 +214,101 @@ function memberRow(m, i) {
     first.textContent = m.error || m.progress || 'En cola para recortar';
     m.stateEl = first;
   }
-
-  const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'x', textContent: 'Quitar' });
-  remove.setAttribute('aria-label', `Quitar ${name}`);
-  remove.onclick = () => { state.members = state.members.filter((o) => o !== m); renderMembers(); changed(); };
-
   const size = document.createElement('label');
+  size.className = 'size';
   size.textContent = 'Tamaño';
   const range = Object.assign(document.createElement('input'), { type: 'range', min: 0.6, max: 1.6, step: 0.05 });
   range.value = m.zoom;
   range.oninput = () => { m.zoom = Number(range.value); changed({ wait: 120 }); };
   size.append(range);
+  body.append(first, size);
 
-  li.append(thumb, first, remove, size);
+  const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'remove', innerHTML: CROSS });
+  remove.setAttribute('aria-label', `Quitar a la ${name}`);
+  remove.onclick = () => { state.members = state.members.filter((o) => o !== m); renderMembers(); changed(); };
+
+  li.append(grip, pic, body, remove);
   return li;
 }
 
 function renderMembers() {
   $('members').replaceChildren(...state.members.map(memberRow));
+  $('order').hidden = state.members.length < 2;
+}
+
+function moveMember(from, to) {
+  if (to < 0 || to >= state.members.length || to === from) return false;
+  const [m] = state.members.splice(from, 1);
+  state.members.splice(to, 0, m);
+  renderMembers();
+  changed();
+  return true;
+}
+
+// Cambia a dos personas de sitio en el póster. Los retoques de posición
+// se quedan en el hueco; el tamaño va con cada persona.
+function swapMembers(a, b) {
+  const i = state.members.findIndex((m) => m.id === a), j = state.members.findIndex((m) => m.id === b);
+  if (i < 0 || j < 0) return false;
+  [state.members[i], state.members[j]] = [state.members[j], state.members[i]];
+  const mix = (own, spot) => {
+    const r = { dx: spot?.dx || 0, dy: spot?.dy || 0, turn: spot?.turn || 0, grow: own?.grow ?? 1 };
+    return r.dx || r.dy || r.turn || r.grow !== 1 ? r : null;
+  };
+  for (const [key, old] of Object.entries(state.moves)) {
+    if (!old[a] && !old[b]) continue;
+    const moves = { ...old, [a]: mix(old[a], old[b]), [b]: mix(old[b], old[a]) };
+    for (const id of [a, b]) if (!moves[id]) delete moves[id];
+    state.moves[key] = moves;
+  }
+  renderMembers();
+  changed();
+  return true;
+}
+
+// Arrastrar por el asa: la fila sigue al dedo y las demás le hacen hueco.
+function dragMember(e, li, from) {
+  if (e.button || state.members.length < 2) return;
+  e.preventDefault();
+  const grip = e.currentTarget;
+  grip.setPointerCapture(e.pointerId);
+  const items = [...$('members').children];
+  const rects = items.map((x) => x.getBoundingClientRect());
+  const step = rects[from].height + parseFloat(getComputedStyle($('members')).rowGap || 0);
+  const y0 = e.clientY, scroll0 = form.scrollTop;
+  let to = from, lastY = y0, roll = 0;
+  li.classList.add('dragging');
+
+  const follow = () => {
+    const dy = lastY - y0 + form.scrollTop - scroll0;
+    li.style.transform = `translateY(${dy}px)`;
+    const mid = rects[from].top + rects[from].height / 2 + dy;
+    to = rects.filter((r, k) => k !== from && r.top + r.height / 2 < mid).length;
+    items.forEach((x, k) => {
+      if (k === from) return;
+      const shift = from < k && k <= to ? -step : to <= k && k < from ? step : 0;
+      x.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
+  };
+  // Cerca de los bordes, la lista se desplaza sola.
+  const edge = () => {
+    const box = form.getBoundingClientRect();
+    const v = lastY < box.top + 60 ? -8 : lastY > box.bottom - 60 ? 8 : 0;
+    if (v) { form.scrollTop += v; follow(); }
+    roll = requestAnimationFrame(edge);
+  };
+  roll = requestAnimationFrame(edge);
+
+  const end = (ev) => {
+    cancelAnimationFrame(roll);
+    grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+    items.forEach((x) => { x.style.transform = ''; });
+    li.classList.remove('dragging');
+    if (ev.type === 'pointerup' && !moveMember(from, to)) grip.focus();
+    else if (ev.type === 'pointerup') $('members').children[to].querySelector('.grip').focus({ preventScroll: true });
+  };
+  grip.onpointermove = (ev) => { lastY = ev.clientY; follow(); };
+  grip.onpointerup = grip.onpointercancel = end;
 }
 
 let queue = Promise.resolve();

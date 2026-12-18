@@ -41,7 +41,8 @@
       <ul id="members"></ul>
       <label class="file" id="drop">Añadir fotos<input id="photoInput" type="file" accept="image/*" multiple></label>
       <p class="hint">Una foto por persona. No salen de tu navegador.</p>
-      <p class="hint">Arrastra a cualquiera en el póster para recolocarlo.</p>
+      <p class="hint" id="order" hidden>Arrastra desde <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg> para cambiar el orden en el póster.</p>
+      <p class="hint">En el póster, toca a alguien para moverlo, girarlo o cambiarlo de sitio.</p>
     </section>
 
     <section aria-labelledby="s3">
@@ -71,11 +72,14 @@
     <div id="stage" aria-busy="true">
       <div id="poster"></div>
       <div id="tools" role="group" aria-label="Ajustar a esta persona" hidden>
+        <button type="button" data-do="swap" class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span>Cambiar de sitio</span></button>
         <button type="button" data-do="smaller" aria-label="Más pequeño"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
         <button type="button" data-do="bigger" aria-label="Más grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
         <button type="button" data-do="left" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 10a8 8 0 1 1-.4 4"/></svg></button>
         <button type="button" data-do="right" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M19.5 10a8 8 0 1 0 .4 4"/></svg></button>
         <button type="button" data-do="reset">Restablecer</button>
+        <p class="pick" aria-live="polite">Toca a la persona con la que cambiarla</p>
+        <button type="button" data-do="cancel" class="pick">Cancelar</button>
       </div>
     </div>
     <div class="takes">

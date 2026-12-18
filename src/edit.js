@@ -7,10 +7,12 @@ const none = () => ({ dx: 0, dy: 0, turn: 0, grow: 1 });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // getMove(id) y setMove(id, move | null) guardan los retoques de la variación actual.
-export function setupEditor({ stage, toolbar, getMove, setMove }) {
+// swap(a, b) cambia a dos personas de sitio; canSwap(id) dice si se puede.
+export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => false, swap }) {
   let shot = null; // último póster dibujado: { canvas, people, floor }
   let selected = null;
   let gesture = null;
+  let picking = false; // esperando a que toquen a la otra persona del cambio
   const pointers = new Map();
   const frame = Object.assign(document.createElement('div'), { className: 'frame', hidden: true });
   stage.append(frame);
@@ -45,7 +47,10 @@ export function setupEditor({ stage, toolbar, getMove, setMove }) {
 
   function place(d = none()) {
     const p = person();
+    if (!p) picking = false;
     frame.hidden = toolbar.hidden = !p;
+    toolbar.classList.toggle('picking', picking);
+    frame.classList.toggle('picking', picking);
     if (!p) return;
     const k = unit(), b = p.box;
     const w = b.w * d.grow, h = b.h * d.grow;
@@ -55,11 +60,13 @@ export function setupEditor({ stage, toolbar, getMove, setMove }) {
       width: `${w * k}px`, height: `${h * k}px`, transform: `rotate(${b.rot + d.turn}rad)`,
     });
     toolbar.querySelector('[data-do=reset]').disabled = !getMove(selected);
+    toolbar.querySelector('[data-do=swap]').hidden = !canSwap(selected);
   }
 
   function select(id) {
     if (selected !== id) frame.replaceChildren();
     selected = id;
+    picking = false;
     place();
   }
 
@@ -108,6 +115,13 @@ export function setupEditor({ stage, toolbar, getMove, setMove }) {
   stage.addEventListener('pointerdown', (e) => {
     if (!shot || e.button || toolbar.contains(e.target)) return;
     const point = toPoster(e);
+    if (picking) {
+      e.preventDefault();
+      const p = hit(point);
+      picking = false;
+      if (p && p.id !== selected) swap(selected, p.id);
+      return place();
+    }
     if (!gesture) {
       // Pulsar dentro del marco seleccionado sigue con la misma persona.
       const p = hit(point);
@@ -124,7 +138,8 @@ export function setupEditor({ stage, toolbar, getMove, setMove }) {
   stage.addEventListener('pointermove', (e) => {
     if (!shot) return;
     if (!gesture) {
-      if (e.pointerType === 'mouse') stage.style.cursor = hit(toPoster(e)) ? 'grab' : '';
+      const p = e.pointerType === 'mouse' && hit(toPoster(e));
+      stage.style.cursor = !p ? '' : picking ? (p.id === selected ? 'not-allowed' : 'pointer') : 'grab';
       return;
     }
     if (!pointers.has(e.pointerId)) return;
@@ -156,6 +171,8 @@ export function setupEditor({ stage, toolbar, getMove, setMove }) {
     left: () => commit({ ...none(), turn: -0.06 }),
     right: () => commit({ ...none(), turn: 0.06 }),
     reset: () => setMove(selected, null),
+    swap: () => { picking = true; place(); toolbar.querySelector('[data-do=cancel]').focus(); },
+    cancel: () => { picking = false; place(); toolbar.querySelector('[data-do=swap]').focus(); },
   };
   for (const b of toolbar.querySelectorAll('[data-do]')) b.onclick = () => selected && actions[b.dataset.do]();
 
@@ -163,7 +180,7 @@ export function setupEditor({ stage, toolbar, getMove, setMove }) {
     if (!selected || gesture || e.target.closest?.('input')) return;
     const step = e.shiftKey ? 40 : 10;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-    if (e.key === 'Escape') select(null);
+    if (e.key === 'Escape') return picking ? actions.cancel() : select(null);
     if (!move) return;
     e.preventDefault();
     commit({ ...none(), dx: move[0], dy: move[1] });
