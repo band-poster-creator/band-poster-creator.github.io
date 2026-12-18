@@ -235,7 +235,7 @@ body:has(#undo:not([hidden])) #status { display: none; }
 /* En pantallas estrechas el texto del botón de cambio sobra: queda el icono. */
 @media (max-width: 420px) { #tools .label span { display: none; } }
 @media (max-width: 360px) {
-  #tools button { min-width: 38px; padding: 0 6px; font-size: 14px; }
+  #tools button { min-width: 36px; padding: 0 4px; font-size: 14px; } /* con margen por si la letra sale más ancha */
   #tools p.pick { font-size: 14px; padding: 0 6px 0 8px; }
   .member .size { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
