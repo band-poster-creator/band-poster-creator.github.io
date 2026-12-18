@@ -17,4 +17,34 @@ await p.fill('#timeInput', '25:99'); await p.keyboard.press('Enter'); ok('hora i
 ok('y se corrige', await p.getAttribute('#timeInput', 'aria-invalid') === null && await until(async () => (await session(p)).fields.time === '20:45'));
 await p.reload(); await ready(p); ok('tras recargar', (await p.textContent('#dateButton')) === 'lun, 1 mar 2027' && await p.inputValue('#timeInput') === '20:45');
 await p.click('#dateButton'); await p.click('text=Sin fecha'); ok('quitar fecha', (await p.textContent('#dateButton')) === 'Elegir');
+// Cualquier hora: primero la hora (el panel sigue abierto), luego los minutos.
+const pressed = (sel) => p.$$eval(`${sel} [aria-pressed=true]`, (a) => a.map((b) => b.textContent).join());
+await p.click('#timeInput'); ok('marca la hora escrita (20:45)', (await pressed('#timePanel .hours')) === '20' && (await pressed('#timePanel .minutes')) === '45');
+await p.click('#timePanel .hours >> text="13"');
+ok('elegir la hora deja abierto y pasa a los minutos', await p.isVisible('#timePanel') && await p.inputValue('#timeInput') === '13:45' && await p.evaluate(() => document.activeElement.closest('.minutes') && document.activeElement.textContent === '45'));
+await p.click('#timePanel .minutes >> text="15"');
+ok('elegir los minutos cierra: 13:15', await p.isHidden('#timePanel') && await p.inputValue('#timeInput') === '13:15');
+ok('y se guarda', await until(async () => (await session(p)).fields.time === '13:15'));
+// Teclado
+await p.focus('#timeInput'); await p.keyboard.press('ArrowDown');
+ok('flecha abajo entra en la hora marcada', await p.evaluate(() => document.activeElement.closest('.hours') && document.activeElement.textContent === '13'));
+await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+ok('flechas por la cuadrícula: 13 → 19 → 20', await p.inputValue('#timeInput') === '20:15');
+await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+ok('minutos con el teclado: 20:20', await p.inputValue('#timeInput') === '20:20' && await p.isHidden('#timePanel') && await p.evaluate(() => document.activeElement.id === 'timeInput'));
+await p.keyboard.press('ArrowDown'); await p.keyboard.press('Escape');
+ok('Escape cierra y vuelve al campo', await p.isHidden('#timePanel') && await p.evaluate(() => document.activeElement.id === 'timeInput'));
 await b.close();
+// Móvil pequeño: el panel cabe sin desbordar.
+const b2 = await launch();
+const m = watch(await (await b2.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })).newPage());
+await open(m, process.argv[2]); await m.tap('[data-go=form]'); await m.tap('#timeInput');
+const panel = await m.locator('#timePanel').boundingBox();
+const dock = await m.locator('.dock').boundingBox();
+ok('320px: al abrir, el panel entero a la vista', await until(async () => { const r = await m.locator('#timePanel').boundingBox(); return r.y >= 0 && r.y + r.height <= dock.y + 1; }));
+const over = await m.evaluate(() => [...document.querySelectorAll('#timePanel button')].filter((b) => { const r = b.getBoundingClientRect(); return r.right > innerWidth || r.width < 36 || r.height < 36; }).length);
+ok(`320px: el panel cabe y los botones se pueden tocar (${Math.round(panel.width)} px)`, panel.x >= 0 && panel.x + panel.width <= 320 && over === 0);
+await m.screenshot({ path: 'w-time-320.png' });
+await m.tap('#timePanel .hours >> text="18"'); await m.tap('#timePanel .minutes >> text="05"');
+ok('320px: 18:05 con dos toques', await m.inputValue('#timeInput') === '18:05');
+await b2.close();

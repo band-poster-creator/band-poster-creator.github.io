@@ -99,8 +99,10 @@ td button:hover { background: #453c33; }
 td .past { color: #9c9183; }
 td [aria-current=date] { box-shadow: inset 0 0 0 2px var(--line); }
 td[aria-selected=true] button { background: var(--text); color: var(--ground); font-weight: 700; }
-.times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.times button { height: 42px; border-radius: 8px; font-size: 15px; font-weight: 500; }
+.times .clock { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.times .quick { padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+.times .clockLabel { margin: 8px 2px 4px; font-size: 13px; font-weight: 500; color: var(--dim); }
+.times button { height: 40px; border-radius: 8px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .times button:hover { background: #453c33; }
 .times button[aria-pressed=true] { background: var(--text); color: var(--ground); font-weight: 700; }
 button.file { width: 100%; }

@@ -135,25 +135,84 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   });
 
   // ---------- Hora ----------
-  const times = [];
-  for (let m = 18 * 60; m <= 24 * 60 + 30; m += 30) times.push(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
-  const chips = times.map((t) => {
-    const b = el('button', { type: 'button', textContent: t });
-    b.onclick = () => { setTime(t); timePanel.hidden = true; onTime(t); };
-    return b;
+  // Atajos con las horas típicas de concierto, y cualquier hora: primero la hora, luego los minutos.
+  const pad = (n) => String(n).padStart(2, '0');
+  const keypad = (label, values, choose) => {
+    const box = el('div', { className: 'clock', role: 'group' });
+    box.setAttribute('aria-label', label);
+    const buttons = values.map((v) => {
+      const b = el('button', { type: 'button', textContent: v });
+      b.onclick = () => choose(v);
+      return b;
+    });
+    // Flechas: izquierda y derecha de uno en uno, arriba y abajo de fila en fila.
+    box.addEventListener('keydown', (e) => {
+      const i = buttons.indexOf(document.activeElement);
+      const cols = getComputedStyle(box).gridTemplateColumns.split(' ').length;
+      const to = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols }[e.key];
+      if (i < 0 || to === undefined || !buttons[to]) return;
+      e.preventDefault();
+      buttons[to].focus();
+    });
+    box.append(...buttons);
+    return { box, buttons };
+  };
+  const now = () => (parseTime(timeInput.value) || '').split(':');
+  const chooseTime = (t, close) => {
+    setTime(t);
+    onTime(t);
+    if (close) closeTime();
+  };
+  const quick = keypad('Horas habituales', ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30'], (t) => chooseTime(t, true));
+  const hours = keypad('Hora', Array.from({ length: 24 }, (_, h) => pad(h)), (h) => {
+    chooseTime(`${h}:${now()[1] || '00'}`, false);
+    // Sigue abierto para los minutos.
+    (minutes.buttons.find((b) => b.getAttribute('aria-pressed') === 'true') || minutes.buttons[0]).focus();
   });
-  timePanel.append(...chips);
+  const minutes = keypad('Minutos', Array.from({ length: 12 }, (_, i) => pad(i * 5)), (m) => chooseTime(`${now()[0] || '21'}:${m}`, true));
+  quick.box.classList.add('quick');
+  hours.box.classList.add('hours');
+  minutes.box.classList.add('minutes');
+  timePanel.append(
+    quick.box,
+    el('p', { className: 'clockLabel', textContent: 'Hora' }), hours.box,
+    el('p', { className: 'clockLabel', textContent: 'Minutos' }), minutes.box,
+  );
+
+  function paintTime() {
+    const t = parseTime(timeInput.value);
+    const [h, m] = (t || '').split(':');
+    for (const b of quick.buttons) b.setAttribute('aria-pressed', b.textContent === t);
+    for (const b of hours.buttons) b.setAttribute('aria-pressed', b.textContent === h);
+    for (const b of minutes.buttons) b.setAttribute('aria-pressed', b.textContent === m);
+  }
 
   function setTime(t) {
     timeInput.value = t;
     timeInput.removeAttribute('aria-invalid');
-    for (const b of chips) b.setAttribute('aria-pressed', b.textContent === t);
+    paintTime();
   }
-  timeInput.addEventListener('focus', () => { if (!datePanel.hidden) open(false); timePanel.hidden = false; });
+  // Cerrar devuelve el foco al campo sin volver a abrir el panel.
+  let returning = false;
+  function closeTime() {
+    timePanel.hidden = true;
+    returning = true;
+    timeInput.focus();
+    returning = false;
+  }
+  // Al abrir, el panel entero a la vista (en el móvil los minutos quedaban debajo).
+  function openTime() {
+    if (!datePanel.hidden) open(false);
+    if (!timePanel.hidden) return;
+    timePanel.hidden = false;
+    requestAnimationFrame(() => timePanel.scrollIntoView({ block: 'nearest' }));
+  }
+  timeInput.addEventListener('focus', () => { if (!returning) openTime(); });
+  // Tocar el campo con el panel cerrado lo vuelve a abrir.
+  timeInput.addEventListener('click', openTime);
   timeInput.addEventListener('input', () => {
-    const t = parseTime(timeInput.value);
-    for (const b of chips) b.setAttribute('aria-pressed', b.textContent === t);
-    onTime(t);
+    paintTime();
+    onTime(parseTime(timeInput.value));
   });
   timeInput.addEventListener('change', () => {
     const raw = timeInput.value.trim(), t = parseTime(raw);
@@ -162,6 +221,17 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   });
   timeInput.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'Enter') { timePanel.hidden = true; timeInput.blur(); }
+    // Flecha abajo: abrir el panel si hace falta y entrar, en la hora marcada o en el primer atajo.
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      openTime();
+      (hours.buttons.find((b) => b.getAttribute('aria-pressed') === 'true') || quick.buttons[0]).focus();
+    }
+  });
+  timePanel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    closeTime();
   });
   // Se cierran al seguir con otra cosa.
   document.addEventListener('pointerdown', (e) => {
