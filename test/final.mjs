@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { launch } from './lib.mjs';
+import { launch, open } from './lib.mjs';
 const b = await launch();
 const cx = await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
 const p = await cx.newPage();
@@ -8,7 +8,7 @@ p.on('request', r => r.method() !== 'GET' && !r.url().startsWith('blob') && cons
 const ready = () => p.waitForSelector('#stage[aria-busy=false]').then(() => p.waitForSelector('#strip[aria-busy=false]', { state: 'attached' }));
 const ok = (n, v) => console.log(v ? 'ok  ' : 'MAL ', n);
 let t = Date.now();
-await p.goto(process.argv[2]); await ready(); console.log('carga con miniaturas ms', Date.now() - t);
+await open(p, process.argv[2]); console.log('carga con miniaturas ms', Date.now() - t);
 await p.screenshot({ path: 'f0.png' });
 await p.fill('[name=band]', 'Los Perros de la Lluvia'); await p.click('#dateButton'); while (!(await p.locator('[data-day="2027-01-23"]').count())) await p.click('[aria-label="Mes siguiente"]'); await p.click('[data-day="2027-01-23"]'); await p.fill('[name=time]', '21:30'); await p.keyboard.press('Enter'); await p.fill('[name=venue]', 'El Sótano'); await p.fill('[name=place]', 'C/ Maldonado 12, Madrid');
 fs.writeFileSync('roto.png', 'x'); await p.setInputFiles('#photoInput', 'roto.png'); await p.waitForFunction(() => document.querySelector('#status').textContent.includes('roto.png')); ok('aviso de fichero roto', true);

@@ -1,6 +1,6 @@
-import { launch, ok, watch, ready, until } from './lib.mjs'; import fs from 'fs'; import { execFileSync } from 'child_process';
+import { open, launch, ok, watch, ready, until } from './lib.mjs'; import fs from 'fs'; import { execFileSync } from 'child_process';
 const b = await launch(); const p = watch(await (await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true })).newPage());
-await p.goto(process.argv[2]); await ready(p); await p.fill('[name=band]', 'Los Ángeles'); await p.click('#style [data-value=punk]'); await ready(p);
+await open(p, process.argv[2]); await p.fill('[name=band]', 'Los Ángeles'); await p.click('#style [data-value=punk]'); await ready(p);
 await p.focus('#more'); await p.keyboard.press('Enter'); ok('menú abre y enfoca', await p.evaluate(() => document.activeElement.dataset.get === 'pdf'));
 await p.screenshot({ path: 'menu.png' }); await p.keyboard.press('ArrowDown'); ok('flechas', await p.evaluate(() => document.activeElement.dataset.get === 'all'));
 await p.keyboard.press('Escape'); ok('Escape cierra y devuelve el foco', await p.isHidden('#menu') && await p.evaluate(() => document.activeElement.id === 'more'));
@@ -23,5 +23,5 @@ const avisos = await p.evaluate(() => window.__avisos); await cdp.send('Emulatio
 const fin = avisos.findIndex(([, t]) => t === 'PNG descargado.'), durante = avisos.slice(0, fin);
 ok(`aviso fijo mientras se crea (${avisos.at(fin)?.[0]} ms): ${avisos.map(([ms, t]) => `${ms}:${t || '∅'}`).join(' ')}`, fin > 0 && avisos[fin][0] > 4000 && durante.every(([, t, busy]) => t.startsWith('Creando') && busy));
 ok('el círculo se va al acabar', await until(async () => !(await p.evaluate(() => document.querySelector('#download').classList.contains('busy')))));
-const m = watch(await (await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true })).newPage()); await m.goto(process.argv[2]); await ready(m); await m.tap('#more'); const r = await m.locator('#menu').boundingBox(); ok('menú cabe en móvil pequeño', r.x >= 0 && r.x + r.width <= 320 && r.y >= 0 && r.y + r.height <= 568); await m.screenshot({ path: 'menu-m.png' });
+const m = watch(await (await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true })).newPage()); await open(m, process.argv[2]); await m.tap('#more'); const r = await m.locator('#menu').boundingBox(); ok('menú cabe en móvil pequeño', r.x >= 0 && r.x + r.width <= 320 && r.y >= 0 && r.y + r.height <= 568); await m.screenshot({ path: 'menu-m.png' });
 await b.close();

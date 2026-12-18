@@ -1,8 +1,8 @@
-import { launch, ok, watch, ready, session, until } from './lib.mjs';
+import { open, launch, ok, watch, ready, session, until } from './lib.mjs';
 const { parseTime } = await import('../src/when.js');
 for (const [i, o] of Object.entries({ '21:30': '21:30', '2130': '21:30', '930': '09:30', '9': '09:00', '21h': '21:00', '21.30': '21:30', '21:30 h': '21:30', '00:00': '00:00', '24:00': '', '21:60': '', '9:5': '', hola: '', '': '' })) ok(`hora "${i}" → "${o}"`, parseTime(i) === o);
 const b = await launch(); const p = watch(await (await b.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-US' })).newPage());
-await p.clock.setFixedTime(new Date(2027, 0, 31, 12)); await p.goto(process.argv[2]); await ready(p);
+await p.clock.setFixedTime(new Date(2027, 0, 31, 12)); await open(p, process.argv[2]);
 await p.click('#dateButton'); ok('abre en el mes actual', (await p.textContent('#calTitle')) === 'Enero de 2027');
 ok('semana empieza en lunes: 1 ene 2027 en viernes', await p.evaluate(() => document.querySelector('[data-day="2027-01-01"]').closest('td').cellIndex) === 4);
 ok('hoy marcado y con foco', await p.evaluate(() => document.activeElement.dataset.day === '2027-01-31' && document.activeElement.getAttribute('aria-current') === 'date'));

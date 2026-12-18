@@ -1,8 +1,8 @@
-import { launch, watch, ready } from './lib.mjs';
+import { open, launch, watch, ready } from './lib.mjs';
 const b = await launch(); const url = process.argv[2]; const slow = Number(process.argv[3] || 4);
 const p = watch(await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, acceptDownloads: true })).newPage());
 const cdp = await p.context().newCDPSession(p);
-await p.goto(url); await ready(p);
+await open(p, url);
 await p.tap('[data-go=form]');
 await p.setInputFiles('#photoInput', ['astro.png', 'l_color.png', 'logo.png', 'astro.png']);
 await p.waitForFunction(() => document.querySelectorAll('#members .check, #members .bad').length === 4, null, { timeout: 200000 });
