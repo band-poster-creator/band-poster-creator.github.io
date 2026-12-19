@@ -130,9 +130,9 @@ button.file { width: 100%; }
 #colors { display: grid; grid-template-columns: repeat(2, 44px); gap: 8px; width: 112px; justify-content: center; }
 #colors button { position: relative; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 2px solid #ffffff4d; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 #colors button:hover { border-color: #fff; }
-#colors.more { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
-#colors.less { mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
-#colors.more.less { mask-image: linear-gradient(to right, transparent, #000 44px calc(100% - 44px), transparent); }
+#colors.more, #strip.more { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+#colors.less, #strip.less { mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+#colors.more.less, #strip.more.less { mask-image: linear-gradient(to right, transparent, #000 44px calc(100% - 44px), transparent); }
 #colors button[aria-pressed=true] { border-color: var(--text); box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--text); }
 #colors .auto { grid-column: span 2; width: 96px; height: 38px; border-radius: 19px; font-size: 14px; font-weight: 600; background: #00000059; }
 
@@ -231,6 +231,9 @@ body:has(#undo:not([hidden])) #status { display: none; }
   #colors .auto { width: 52px; height: 36px; }
   .takes { gap: 4px; }
   #strip { flex: 1; overflow-x: auto; scrollbar-width: none; }
+  /* Centradas si sobran huecos; con márgenes automáticos se sigue pudiendo desplazar si no caben. */
+  #strip > :first-child { margin-left: auto; }
+  #strip > :last-child { margin-right: auto; }
   #strip button { flex: none; height: 76px; }
   .dock { position: static; flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--panel); }
   .tabs { display: flex; flex: 1; max-width: 260px; }

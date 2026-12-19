@@ -141,6 +141,7 @@ function renderStrip() {
     b.setAttribute('aria-label', `Variación ${start + i + 1}`);
     b.setAttribute('aria-pressed', start + i === state.pos);
   });
+  requestAnimationFrame(() => centerPressed(strip));
 }
 
 // De una en una y cediendo el paso: escribir en el formulario no se atasca.
@@ -544,24 +545,28 @@ function renderColors() {
     return b;
   };
   $('colors').replaceChildren(pick(undefined, 'Auto'), ...palettes.map((p, i) => pick(i, `Colores ${i + 1}`, p)));
-  requestAnimationFrame(() => {
-    // En el móvil no caben todos: se centra el elegido y un degradado avisa de que hay más.
-    const c = $('colors'), on = c.querySelector('[aria-pressed=true]');
-    if (on) {
-      const a = c.getBoundingClientRect(), b = on.getBoundingClientRect();
-      c.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
-    }
-    fadeColors();
-  });
+  requestAnimationFrame(() => centerPressed($('colors')));
 }
 
-function fadeColors() {
-  const c = $('colors');
-  c.classList.toggle('more', c.scrollWidth - c.clientWidth - c.scrollLeft > 4);
-  c.classList.toggle('less', c.scrollLeft > 4);
+// En el móvil no caben todos: se centra el elegido y un degradado avisa de que hay más.
+function centerPressed(el) {
+  const on = el.querySelector('[aria-pressed=true]');
+  if (on) {
+    const a = el.getBoundingClientRect(), b = on.getBoundingClientRect();
+    el.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  }
+  edgeFade(el);
 }
-$('colors').addEventListener('scroll', fadeColors, { passive: true });
-addEventListener('resize', fadeColors);
+
+// Filas que se desplazan de lado: el borde se difumina por donde queda más.
+function edgeFade(el) {
+  el.classList.toggle('more', el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+  el.classList.toggle('less', el.scrollLeft > 4);
+}
+for (const id of ['colors', 'strip']) {
+  $(id).addEventListener('scroll', () => edgeFade($(id)), { passive: true });
+  addEventListener('resize', () => edgeFade($(id)));
+}
 
 for (const [key, options] of [['style', STYLES], ['format', FORMATS]])
   for (const [value, { label }] of Object.entries(options)) {
