@@ -130,6 +130,9 @@ button.file { width: 100%; }
 #colors { display: grid; grid-template-columns: repeat(2, 44px); gap: 8px; width: 112px; justify-content: center; }
 #colors button { position: relative; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 2px solid #ffffff4d; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 #colors button:hover { border-color: #fff; }
+#colors.more { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+#colors.less { mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+#colors.more.less { mask-image: linear-gradient(to right, transparent, #000 44px calc(100% - 44px), transparent); }
 #colors button[aria-pressed=true] { border-color: var(--text); box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--text); }
 #colors .auto { grid-column: span 2; width: 96px; height: 38px; border-radius: 19px; font-size: 14px; font-weight: 600; background: #00000059; }
 

@@ -544,7 +544,24 @@ function renderColors() {
     return b;
   };
   $('colors').replaceChildren(pick(undefined, 'Auto'), ...palettes.map((p, i) => pick(i, `Colores ${i + 1}`, p)));
+  requestAnimationFrame(() => {
+    // En el móvil no caben todos: se centra el elegido y un degradado avisa de que hay más.
+    const c = $('colors'), on = c.querySelector('[aria-pressed=true]');
+    if (on) {
+      const a = c.getBoundingClientRect(), b = on.getBoundingClientRect();
+      c.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+    }
+    fadeColors();
+  });
 }
+
+function fadeColors() {
+  const c = $('colors');
+  c.classList.toggle('more', c.scrollWidth - c.clientWidth - c.scrollLeft > 4);
+  c.classList.toggle('less', c.scrollLeft > 4);
+}
+$('colors').addEventListener('scroll', fadeColors, { passive: true });
+addEventListener('resize', fadeColors);
 
 for (const [key, options] of [['style', STYLES], ['format', FORMATS]])
   for (const [value, { label }] of Object.entries(options)) {
