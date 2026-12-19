@@ -184,10 +184,10 @@ function previewWidth() {
   const css = Math.min(box.clientWidth, (box.clientHeight * pw) / ph);
   return Math.max(500, Math.min(1000, Math.ceil((css * devicePixelRatio) / 100) * 100 || 1000));
 }
-// Al volver a la vista del póster, o si se agranda la ventana, se redibuja.
+// Al volver a la vista del póster, o si cambia el hueco, se redibuja a la resolución justa.
 new ResizeObserver(() => {
   if (!$('poster').offsetWidth) return;
-  if (stale || (drawnWidth && previewWidth() > drawnWidth)) changed(); // solo después del primer dibujo
+  if (stale || (drawnWidth && previewWidth() !== drawnWidth)) changed(); // solo después del primer dibujo
 }).observe($('poster'));
 
 // Si se cierra o se cambia de app justo después de un cambio, se guarda ya.

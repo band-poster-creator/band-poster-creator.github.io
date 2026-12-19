@@ -123,7 +123,8 @@ button.file { width: 100%; }
 .seg button { flex: none; min-height: 38px; padding: 0 15px; border-radius: 7px; font-size: 15px; font-weight: 600; }
 .seg button:hover { background: #ffffff1a; }
 .seg button[aria-pressed=true] { background: var(--text); color: var(--ground); }
-#style { grid-area: style; max-width: calc(100% - 180px); overflow-x: auto; scrollbar-width: none; }
+#style { grid-area: style; max-width: calc(100% - 180px); flex-wrap: wrap; gap: 2px; }
+#style button { flex: 1 0 auto; }
 .side { grid-area: side; align-self: center; display: grid; gap: 22px; justify-items: end; }
 .side .seg { flex-direction: column; width: 112px; }
 #colors { display: grid; grid-template-columns: repeat(2, 44px); gap: 8px; width: 112px; justify-content: center; }
@@ -253,6 +254,7 @@ body:has(#undo:not([hidden])) #status { display: none; }
 /* En pantallas estrechas el texto del botón de cambio sobra: queda el icono. */
 @media (max-width: 420px) { #tools .label span { display: none; } }
 @media (max-width: 360px) {
+  #style button { padding: 0 8px; }
   #tools button { min-width: 36px; padding: 0 4px; font-size: 14px; } /* con margen por si la letra sale más ancha */
   #tools p.pick { font-size: 14px; padding: 0 6px 0 8px; }
   .member .size { grid-template-columns: minmax(0, 1fr); gap: 0; }
