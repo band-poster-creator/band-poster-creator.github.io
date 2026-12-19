@@ -19,7 +19,7 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 - El orden de la lista de integrantes es el orden en el póster: arrástralos por el asa (o usa las flechas del teclado). En el póster también puedes tocar a alguien, pulsar «Cambiar de sitio» y tocar a otra persona.
 - Deshacer: tras quitar, reordenar o cambiar de sitio sale un botón «Deshacer». Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen también los retoques del póster.
 - Estilos: grunge, pop, punk, psicodelia, synthwave, minimal y metal, cada uno con sus paletas.
-- Además del PNG, descarga el A3 en PDF para la imprenta o los tres formatos a la vez.
+- Además del PNG, descarga el A3 en PDF para la imprenta (con 3 mm de sangrado y la línea de corte marcada) o los tres formatos a la vez.
 - Formatos: A3 a 290 ppp (3400 × 4808), post (1080 × 1350) y story (1080 × 1920).
 - Se puede instalar como app y abrir sin conexión. El recortador queda guardado tras usarlo una vez.
 
