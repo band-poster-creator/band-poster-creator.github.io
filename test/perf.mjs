@@ -10,7 +10,7 @@ await p.tap('[data-go=poster]'); await ready(p);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
 const time = async (name, act) => { const t = Date.now(); await act(); console.log(name.padEnd(34), Date.now() - t, 'ms'); };
 const posterOnly = () => p.waitForSelector('#stage[aria-busy=false]');
-for (const st of ['grunge', 'pop', 'punk', 'psych', 'synth', 'minimal']) {
+for (const st of ['grunge', 'pop', 'punk', 'psych', 'synth', 'minimal', 'metal']) {
   await time(`estilo ${st}: póster`, async () => { await p.click(`#style [data-value=${st}]`); await posterOnly(); });
   await time(`estilo ${st}: + miniaturas`, () => ready(p));
 }

@@ -7,6 +7,7 @@ import { punk } from './styles/punk.js';
 import { psych } from './styles/psych.js';
 import { synth } from './styles/synth.js';
 import { minimal } from './styles/minimal.js';
+import { metal } from './styles/metal.js';
 
 // Para añadir un estilo: una función como estas y una entrada aquí.
 export const STYLES = {
@@ -16,6 +17,7 @@ export const STYLES = {
   psych: { label: 'Psicodelia', draw: psych },
   synth: { label: 'Synthwave', draw: synth },
   minimal: { label: 'Minimal', draw: minimal },
+  metal: { label: 'Metal', draw: metal },
 };
 
 // moves: retoques a mano por persona, { [id]: { dx, dy, turn, grow } }.

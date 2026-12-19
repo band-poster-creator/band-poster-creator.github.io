@@ -36,7 +36,7 @@ await p.waitForFunction(() => new Promise(ok => { const r = indexedDB.open('band
 // Esperar a que lo guardado sea justo la variación de la página 1, no un guardado anterior.
 for (let i = 0; i < 100; i++) { const v = await saved(); if (v?.pos === 3 && v.seeds === page1) break; await p.waitForTimeout(80); }
 await p.reload(); await p.waitForSelector('#members li', { state: 'attached' }); await ready(); ok('recargar recupera todo', diff(a, await pix()) < .5 && await p.locator('#members li').count() === 3);
-for (const st of ['Pop', 'Punk', 'Psicodelia', 'Synthwave', 'Minimal', 'Grunge']) {
+for (const st of ['Pop', 'Punk', 'Psicodelia', 'Synthwave', 'Minimal', 'Metal', 'Grunge']) {
   await p.click(`#style button >> text=${st}`); await ready(); t = Date.now();
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#download')]); await d.saveAs('a3.png'); const f = fs.readFileSync('a3.png');
   ok(`${d.suggestedFilename()} ${f.readUInt32BE(16)}x${f.readUInt32BE(20)} ${(f.length / 1e6).toFixed(1)}MB ${(Date.now() - t) / 1000}s`, f.readUInt32BE(16) === 3400);

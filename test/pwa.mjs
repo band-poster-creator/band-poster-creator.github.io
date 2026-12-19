@@ -32,7 +32,7 @@ await p.setInputFiles('#photoInput', 'astro.png'); await p.waitForFunction(() =>
 // sin conexión
 server.closeAllConnections(); await new Promise(k => server.close(k)); await cx.setOffline(true);
 await p.reload(); await ready(p); ok('abre sin conexión con las fotos', await p.locator('#members li').count() === 2);
-for (const st of ['Pop', 'Punk', 'Psicodelia', 'Synthwave', 'Minimal', 'Grunge']) { await p.click(`#style >> text=${st}`); await ready(p); }
+for (const st of ['Pop', 'Punk', 'Psicodelia', 'Synthwave', 'Minimal', 'Metal', 'Grunge']) { await p.click(`#style >> text=${st}`); await ready(p); }
 const fonts = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'error').length); ok('fuentes sin conexión', fonts === 0);
 await p.setInputFiles('#photoInput', 'astro.png'); ok('recorta sin conexión', await p.waitForFunction(() => document.querySelectorAll('#members .check').length === 3, null, { timeout: 60000 }).then(() => true, () => false));
 const [d] = await Promise.all([p.waitForEvent('download'), p.click('#download')]); ok('descarga sin conexión', !!(await d.path()));

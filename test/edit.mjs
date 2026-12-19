@@ -3,7 +3,7 @@ const b = await launch(); const url = process.argv[2];
 const cx = await b.newContext({ viewport: { width: 1280, height: 860 } }); const p = watch(await cx.newPage());
 await open(p, url);
 const box = async () => p.locator('.frame').boundingBox();
-for (const st of ['grunge', 'pop', 'punk', 'psych', 'synth', 'minimal']) {
+for (const st of ['grunge', 'pop', 'punk', 'psych', 'synth', 'minimal', 'metal']) {
   await p.click(`#style [data-value=${st}]`); await ready(p);
   const c = await posterBox(p);
   // busca a alguien recorriendo el póster
@@ -25,7 +25,7 @@ for (const st of ['grunge', 'pop', 'punk', 'psych', 'synth', 'minimal']) {
   await p.click('[data-do=reset]'); await ready(p); ok(`${st}: restablecer vuelve al original`, diff(a, await pix(p)) < .01);
 }
 await p.click('#colors button >> nth=2'); await ready(p); const col = await pix(p); await p.locator('#strip button').nth(4).click(); await ready(p);
-ok('color fijo se guarda', await until(async () => (await session(p))?.palettes?.minimal === 1)); ok('color cambia el póster', diff(col, await pix(p)) > 0);
+ok('color fijo se guarda', await until(async () => (await session(p))?.palettes?.metal === 1)); ok('color cambia el póster', diff(col, await pix(p)) > 0);
 // móvil: un dedo y dos dedos
 const m = watch(await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage());
 await open(m, url); const cdp = await m.context().newCDPSession(m);

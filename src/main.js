@@ -5,6 +5,7 @@ import '@fontsource/bowlby-one/400.css';
 import '@fontsource/lilita-one/400.css';
 import '@fontsource/shrikhand/400.css';
 import '@fontsource/russo-one/400.css';
+import '@fontsource/pirata-one/400.css';
 import '@fontsource/archivo-black/400.css';
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
