@@ -40,7 +40,7 @@ export async function removeBg(canvas, onProgress) {
       if (!key.startsWith('fetch')) return onProgress('Recortando…');
       got.set(key, [now, total]);
       const sum = [...got.values()].reduce((a, [n, t]) => [a[0] + n, a[1] + t], [0, 0]);
-      onProgress(`Descargando el recortador, ${Math.round((sum[0] / sum[1]) * 100)} %`);
+      onProgress(`Descargando el recortador, ${Math.round((sum[0] / sum[1]) * 100)}\u00a0%`);
     },
   });
   const cut = trim(await toCanvas(result));

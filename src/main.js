@@ -563,6 +563,9 @@ function edgeFade(el) {
   el.classList.toggle('more', el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
   el.classList.toggle('less', el.scrollLeft > 4);
 }
+// Al desplazar el formulario, la cabecera lleva sombra para no confundirse con lo que pasa por debajo.
+$('form').addEventListener('scroll', () => document.querySelector('header').classList.toggle('under', $('form').scrollTop > 4), { passive: true });
+
 for (const id of ['colors', 'strip']) {
   $(id).addEventListener('scroll', () => edgeFade($(id)), { passive: true });
   addEventListener('resize', () => edgeFade($(id)));
