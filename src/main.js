@@ -166,6 +166,7 @@ let version = 0;
 let stale = false; // hay cambios sin dibujar porque el póster no se ve
 function changed({ wait = 0 } = {}) {
   version++;
+  $('newGig').hidden = !GIG.some((k) => state.fields[k]) && !state.logo;
   clearTimeout(drawTimer);
   stripRun++;
   $('stage').setAttribute('aria-busy', 'true');
@@ -223,16 +224,21 @@ async function persist() {
 // Los textos del formulario ya tienen el deshacer propio del navegador.
 let picked = null; // persona seleccionada en el póster
 const history = { back: [], ahead: [], key: '', at: 0 };
-const snapshot = () => ({ members: state.members.map((m) => [m, m.zoom, m.useCut]), moves: JSON.stringify(state.moves) });
+// Los datos del concierto solo se guardan al vaciarlos: si no, deshacer otra cosa
+// borraría lo escrito después.
+const snapshot = (gig = false) => ({
+  members: state.members.map((m) => [m, m.zoom, m.useCut]), moves: JSON.stringify(state.moves),
+  ...(gig && { fields: { ...state.fields }, logo: state.logo }),
+});
 
 // `key` agrupa cambios seguidos de lo mismo, como arrastrar el tamaño.
-function remember(key = '') {
+function remember(key = '', gig = false) {
   const now = Date.now();
   const same = key && key === history.key && now - history.at < 1200;
   history.key = key;
   history.at = now;
   if (same) return;
-  history.back.push(snapshot());
+  history.back.push(snapshot(gig));
   if (history.back.length > 60) history.back.shift();
   history.ahead.length = 0;
 }
@@ -240,6 +246,7 @@ function remember(key = '') {
 function restore(snap) {
   state.members = snap.members.map(([m, zoom, useCut]) => Object.assign(m, { zoom, useCut }));
   state.moves = JSON.parse(snap.moves);
+  if (snap.fields) setGig(snap.fields, snap.logo);
   // Si se quitó antes de recortarla, el recorte quedó sin hacer.
   for (const m of state.members) if (!m.cut && !m.error && !m.queued) enqueueCut(m);
   history.key = '';
@@ -250,7 +257,7 @@ function restore(snap) {
 function undo(redo = false) {
   const [from, to] = redo ? [history.ahead, history.back] : [history.back, history.ahead];
   if (!from.length) return status(t(redo ? 'status.nothingRedo' : 'status.nothingUndo'));
-  to.push(snapshot());
+  to.push(snapshot(!!from.at(-1).fields));
   restore(from.pop());
   hideUndo();
   status(t(redo ? 'status.redone' : 'status.undone'));
@@ -673,6 +680,24 @@ const when = setupWhen({
   dateButton: $('dateButton'), datePanel: $('datePanel'), timeInput: $('timeInput'), timePanel: $('timePanel'),
   onDate: (v) => setField('date', v), onTime: (v) => setField('time', v),
 });
+
+// Para el siguiente concierto: se vacía lo del sitio y la fecha; banda y fotos se quedan.
+const GIG = ['date', 'time', 'venue', 'place', 'extra'];
+function setGig(fields, logo) {
+  state.fields = { ...fields };
+  for (const k of GIG) if (form.elements[k]) form.elements[k].value = fields[k] || '';
+  when.setDate(fields.date || '');
+  when.setTime(fields.time || '');
+  state.logo = logo;
+  renderLogo('logo');
+}
+$('newGig').onclick = () => {
+  remember('', true);
+  setGig({ ...state.fields, ...Object.fromEntries(GIG.map((k) => [k, ''])) }, null);
+  offerUndo(t('gig.cleared'));
+  changed();
+  $('dateButton').focus();
+};
 
 form.onsubmit = (e) => e.preventDefault();
 form.addEventListener('input', (e) => {

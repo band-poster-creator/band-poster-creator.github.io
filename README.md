@@ -15,6 +15,7 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 
 - Las fotos se procesan y se guardan en el navegador. No se suben a ningún sitio.
 - El logo de la banda ocupa el sitio del título. Si es solo un símbolo, marca "Poner también el nombre".
+- «Nuevo concierto», junto al título, vacía fecha, hora, sala, localización, «Algo más» y el logo de la sala, y deja la banda y las fotos. Se puede deshacer.
 - En el póster, arrastra a cualquiera para moverlo; con dos dedos, se agranda y se gira. Los retoques son de esa variación.
 - Al seleccionar a alguien en un grupo, «Delante» y «Detrás» lo ponen por encima o por debajo de los demás. En los mosaicos, donde cada cual va en su casilla, se ofrece «Cambiar de sitio» con otra persona.
 - Deshacer: tras quitar a alguien o cambiarlo de sitio sale un botón «Deshacer». Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen también los retoques del póster.

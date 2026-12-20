@@ -30,6 +30,8 @@ header h1 { flex: 1; min-width: 0; }
 h1 { display: flex; align-items: center; gap: 11px; margin: 0; padding: 22px 24px 6px; background: var(--panel); font-size: 21px; line-height: 1.1; font-weight: 800; font-stretch: 78%; }
 form section { margin-bottom: 34px; }
 h2 { margin: 0 0 14px; font: 400 23px/1.1 'Permanent Marker', cursive; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.head .x { min-height: 0; padding: 4px 0; margin-top: -4px; }
 label { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 500; color: var(--dim); }
 input:not([type]), #dateButton {
   display: block; width: 100%; min-width: 0; height: 46px; margin-top: 5px; padding: 0 13px; -webkit-appearance: none; appearance: none;
