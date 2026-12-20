@@ -18,7 +18,7 @@ import { setupWhen } from './when.js';
 import { setupEditor } from './edit.js';
 import { posterPdf } from './pdf.js';
 import { prepareLogo } from './lib/logo.js';
-import { toCanvas, toBlob, removeBg, placeholders } from './images.js';
+import { toCanvas, toBlob, removeBg, brokenImport, placeholders } from './images.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -328,6 +328,12 @@ function memberRow(m, i) {
     first.className = m.error ? 'state bad' : 'state';
     first.textContent = m.error || m.progress || 'En cola para recortar';
     m.stateEl = first;
+    if (m.error) {
+      const again = Object.assign(document.createElement('button'), { type: 'button', className: 'retry', textContent: 'Reintentar' });
+      again.setAttribute('aria-label', `Reintentar el recorte de la ${name}`);
+      again.onclick = () => { retryCut(m); $('members').children[state.members.indexOf(m)]?.querySelector('.grip')?.focus(); };
+      first.append(' ', again);
+    }
   }
   const size = document.createElement('label');
   size.className = 'size';
@@ -439,6 +445,7 @@ function dragMember(e, li, from) {
 }
 
 let queue = Promise.resolve();
+let cutterReady = false, needsReload = false;
 function enqueueCut(m) {
   const tell = (text) => {
     m.progress = text;
@@ -448,19 +455,45 @@ function enqueueCut(m) {
   queue = queue.then(async () => {
     m.queued = false;
     if (!state.members.includes(m)) return;
+    // Sin red ni se intenta: así el recortador no queda bloqueado y se reintenta al volver.
+    if (!navigator.onLine && !cutterReady) {
+      m.error = 'Sin conexión: se usa la foto entera hasta que vuelva.';
+      renderMembers();
+      changed();
+      return;
+    }
     try {
       tell('Preparando el recorte…');
       const cut = await removeBg(m.photo, tell);
+      cutterReady = true;
       m.cutBlob = await toBlob(cut);
       m.cut = cut;
     } catch (e) {
       console.error(e);
-      m.error = 'No se ha podido recortar. Se usa la foto entera.';
+      if (brokenImport(e)) needsReload = true;
+      m.error = navigator.onLine
+        ? 'No se ha podido recortar. Se usa la foto entera.'
+        : 'Sin conexión: se usa la foto entera hasta que vuelva.';
     }
     renderMembers();
     changed();
   });
 }
+
+async function retryCut(m) {
+  if (needsReload) {
+    // Se guarda todo y se recarga: al abrir, las fotos sin recortar vuelven a la cola.
+    clearTimeout(saveTimer);
+    await persist();
+    return location.reload();
+  }
+  m.error = null;
+  m.progress = null;
+  enqueueCut(m);
+  renderMembers();
+}
+// Si falló por falta de conexión, se reintenta solo al recuperarla.
+addEventListener('online', () => { if (!needsReload) for (const m of state.members) if (m.error && !m.queued) retryCut(m); });
 
 async function addPhotos(files) {
   // Pide al navegador que no borre las fotos guardadas si le falta espacio.

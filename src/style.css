@@ -77,6 +77,9 @@ input[type=range] { display: block; width: 100%; height: 24px; margin: 0; accent
 .member .check { min-height: 34px; font-size: 14px; }
 .member .state { min-height: 34px; display: flex; align-items: center; font-size: 14px; line-height: 1.25; color: var(--dim); }
 .member .state.bad { color: #ff9a8a; }
+.member .state.bad { flex-wrap: wrap; gap: 4px 8px; padding: 4px 0; }
+.member .retry { min-height: 32px; padding: 0 12px; border-radius: 16px; background: #ffffff1f; color: var(--text); font-size: 13px; font-weight: 600; }
+.member .retry:hover { background: #ffffff33; }
 .member .size { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 0; font-size: 14px; }
 .remove { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--dim); }
 .remove:hover { color: var(--text); background: #453c33; }

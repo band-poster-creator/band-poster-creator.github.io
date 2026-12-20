@@ -32,6 +32,10 @@ export const toBlob = (canvas, type = 'image/png', q) =>
   new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('No se pudo crear la imagen'))), type, q));
 
 // El modelo se descarga una vez y corre aquí: las fotos no salen del navegador.
+// Si falla la carga del código del recortador, el navegador recuerda el fallo
+// y no lo vuelve a pedir hasta recargar la página.
+export const brokenImport = (e) => /dynamically imported module|Importing a module script failed/i.test(String(e?.message));
+
 export async function removeBg(canvas, onProgress) {
   const { removeBackground } = await import('@imgly/background-removal');
   const got = new Map();

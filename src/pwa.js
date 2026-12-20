@@ -32,6 +32,7 @@ export async function setupWorker({ onUpdate }) {
   navigator.serviceWorker.addEventListener('controllerchange', () => (had || (!touched && !crossOriginIsolated)) && location.reload());
   try {
     const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    if (!reg) return; // algunos navegadores con los service workers bloqueados
     const ready = (worker) => onUpdate(() => worker.postMessage('actualizar'));
     if (reg.waiting && had) ready(reg.waiting);
     reg.addEventListener('updatefound', () => {
