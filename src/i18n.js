@@ -75,7 +75,7 @@ const EN = {
   'hint.desk': ' You can also drag them here or paste them with Ctrl+V.',
   'hint.deskMac': ' You can also drag them here or paste them with ⌘V.',
   'hint.poster': 'On the poster, tap someone to move them, turn them, or bring them in front of or behind the others.',
-  'form.logos': 'Logos', 'logo.band': 'Band’s', 'logo.venue': 'Venue’s',
+  'form.logos': 'Logos', 'logo.band': 'Band', 'logo.venue': 'Venue',
   'logo.bandLabel': 'Band logo', 'logo.venueLabel': 'Venue logo',
   'logo.removeBand': 'Remove the band logo', 'logo.removeVenue': 'Remove the venue logo',
   'logo.remove': 'Remove', 'logo.nameToo': 'Show the band name too',

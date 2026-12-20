@@ -20,12 +20,21 @@ function shiftMonth(d, n) {
   return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
 }
 
-// Acepta 21:30, 21.30, 2130, 930, 21h o 9. Devuelve HH:MM, o '' si no es una hora.
+// Acepta 21:30, 21.30, 2130, 930, 21h o 9, y también 9pm o 9:30 p.m.
+// Devuelve HH:MM en 24 h, o '' si no es una hora.
 export function parseTime(text) {
-  const t = text.trim().toLowerCase().replace(/\s*h(oras?)?\.?$/, '').replace(/\s/g, '');
+  let t = text.trim().toLowerCase().replace(/\s*h(oras?)?\.?$/, '');
+  const half = t.match(/\s*([ap])\.?\s*m\.?$/);
+  if (half) t = t.slice(0, half.index);
+  t = t.replace(/\s/g, '');
   const m = t.match(/^(\d{1,2})[:.,h](\d{2})$/) || t.match(/^(\d{1,2})(\d{2})$/) || t.match(/^(\d{1,2})[:.,h]?$/);
   if (!m) return '';
-  const h = Number(m[1]), min = Number(m[2] || 0);
+  let h = Number(m[1]);
+  const min = Number(m[2] || 0);
+  if (half) {
+    if (h < 1 || h > 12) return '';
+    h = (h % 12) + (half[1] === 'p' ? 12 : 0);
+  }
   return h < 24 && min < 60 ? `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` : '';
 }
 

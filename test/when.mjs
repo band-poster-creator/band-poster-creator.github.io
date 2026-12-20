@@ -1,6 +1,6 @@
 import { open, launch, ok, watch, ready, session, until } from './lib.mjs';
 const { parseTime } = await import('../src/when.js');
-for (const [i, o] of Object.entries({ '21:30': '21:30', '2130': '21:30', '930': '09:30', '9': '09:00', '21h': '21:00', '21.30': '21:30', '21:30 h': '21:30', '00:00': '00:00', '24:00': '', '21:60': '', '9:5': '', hola: '', '': '' })) ok(`hora "${i}" → "${o}"`, parseTime(i) === o);
+for (const [i, o] of Object.entries({ '21:30': '21:30', '2130': '21:30', '930': '09:30', '9': '09:00', '21h': '21:00', '21.30': '21:30', '21:30 h': '21:30', '00:00': '00:00', '24:00': '', '21:60': '', '9:5': '', hola: '', '': '', '9pm': '21:00', '9:30 pm': '21:30', '9.30 p.m.': '21:30', '12am': '00:00', '12pm': '12:00', '11 PM': '23:00', '13pm': '', '0am': '' })) ok(`hora "${i}" → "${o}"`, parseTime(i) === o);
 const b = await launch(); const p = watch(await (await b.newContext({ viewport: { width: 1280, height: 860 }, locale: 'es-ES' })).newPage());
 await p.clock.setFixedTime(new Date(2027, 0, 31, 12)); await open(p, process.argv[2]);
 await p.click('#dateButton'); ok('abre en el mes actual', (await p.textContent('#calTitle')) === 'Enero de 2027');
