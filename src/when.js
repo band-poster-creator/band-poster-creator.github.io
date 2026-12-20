@@ -4,7 +4,9 @@ import { t as tr, lang } from './i18n.js';
 // Formatos en el idioma de la página; se piden cada vez porque se puede cambiar.
 const format = (opts) => new Intl.DateTimeFormat(lang, opts);
 const long = { format: (d) => format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d) };
-const short = { format: (d) => format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(d) };
+// En la casilla, el año solo si la fecha no está en los próximos diez meses: así cabe.
+const near = (d) => { const now = new Date(); now.setHours(0, 0, 0, 0); return d >= now && d - now < 300 * 864e5; };
+const short = { format: (d) => format({ weekday: 'short', day: 'numeric', month: 'short', ...(!near(d) && { year: 'numeric' }) }).format(d) };
 const monthName = { format: (d) => format({ month: 'long', year: 'numeric' }).format(d) };
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -133,6 +135,7 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   function setDate(v) {
     value = fromIso(v) ? v : '';
     dateButton.textContent = value ? short.format(fromIso(value)).replace(/\./g, '') : tr('date.choose');
+    if (value) dateButton.title = long.format(fromIso(value)); else dateButton.removeAttribute('title');
     dateButton.classList.toggle('empty', !value);
   }
 

@@ -9,13 +9,18 @@ ok('hoy marcado y con foco', await p.evaluate(() => document.activeElement.datas
 await p.keyboard.press('PageDown'); ok('31 ene + un mes = 28 feb', await p.evaluate(() => document.activeElement.dataset.day) === '2027-02-28');
 await p.keyboard.press('ArrowRight'); ok('flecha pasa a 1 mar', await p.evaluate(() => document.activeElement.dataset.day) === '2027-03-01');
 await p.screenshot({ path: 'w-cal.png' }); await p.keyboard.press('Enter');
-ok('elige y cierra', await p.isHidden('#datePanel') && (await p.textContent('#dateButton')) === 'lun, 1 mar 2027');
+ok('elige y cierra', await p.isHidden('#datePanel') && (await p.textContent('#dateButton')) === 'lun, 1 mar');
 await p.click('#timeInput'); await p.screenshot({ path: 'w-time.png' }); await p.click('#timePanel >> text="22:30"'); ok('hora sugerida', await p.inputValue('#timeInput') === '22:30' && await p.isHidden('#timePanel'));
 await p.fill('#timeInput', '2045'); await p.keyboard.press('Enter'); ok('escrita sin dos puntos', await p.inputValue('#timeInput') === '20:45');
 ok('se guardan', await until(async () => { const f = (await session(p))?.fields; return f?.date === '2027-03-01' && f?.time === '20:45'; }));
 await p.fill('#timeInput', '25:99'); await p.keyboard.press('Enter'); ok('hora imposible avisa', await p.getAttribute('#timeInput', 'aria-invalid') === 'true'); await p.fill('#timeInput', '20:45'); await p.keyboard.press('Enter');
 ok('y se corrige', await p.getAttribute('#timeInput', 'aria-invalid') === null && await until(async () => (await session(p)).fields.time === '20:45'));
-await p.reload(); await ready(p); ok('tras recargar', (await p.textContent('#dateButton')) === 'lun, 1 mar 2027' && await p.inputValue('#timeInput') === '20:45');
+await p.reload(); await ready(p); ok('tras recargar', (await p.textContent('#dateButton')) === 'lun, 1 mar' && await p.inputValue('#timeInput') === '20:45');
+ok('fecha completa al pasar el ratón', (await p.getAttribute('#dateButton', 'title')) === 'lunes, 1 de marzo de 2027');
+// La más larga cabe; una lejana lleva el año.
+const pick = async (d) => { await p.click('#dateButton'); for (let i = 0; i < 24 && !(await p.$(`[data-day="${d}"]`)); i++) await p.keyboard.press('PageDown'); await p.click(`[data-day="${d}"]`); };
+await pick('2027-09-29'); ok('«mié, 29 sept» cabe en la casilla', await p.evaluate(() => { const e = document.querySelector('#dateButton'); return e.textContent === 'mié, 29 sept' && e.scrollWidth <= e.clientWidth; }));
+await pick('2028-06-07'); ok('a más de diez meses lleva el año', (await p.textContent('#dateButton')) === 'mié, 7 jun 2028');
 await p.click('#dateButton'); await p.click('text=Sin fecha'); ok('quitar fecha', (await p.textContent('#dateButton')) === 'Elegir');
 // Cualquier hora: primero la hora (el panel sigue abierto), luego los minutos.
 const pressed = (sel) => p.$$eval(`${sel} [aria-pressed=true]`, (a) => a.map((b) => b.textContent).join());
