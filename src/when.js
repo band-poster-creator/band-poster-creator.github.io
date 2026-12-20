@@ -1,7 +1,11 @@
 // Fecha con calendario propio (semana de lunes a domingo) y hora siempre en 24 h.
-const long = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const short = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const monthName = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' });
+import { t as tr, lang } from './i18n.js';
+
+// Formatos en el idioma de la página; se piden cada vez porque se puede cambiar.
+const format = (opts) => new Intl.DateTimeFormat(lang, opts);
+const long = { format: (d) => format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d) };
+const short = { format: (d) => format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(d) };
+const monthName = { format: (d) => format({ month: 'long', year: 'numeric' }).format(d) };
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromIso = (s) => {
@@ -40,24 +44,27 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   title.setAttribute('aria-live', 'polite');
   const arrow = (n, label, d) => {
     const b = el('button', { type: 'button', className: 'round', innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>` });
-    b.setAttribute('aria-label', label);
+    b.dataset.i18nAria = label;
     b.onclick = () => { focus = shiftMonth(focus, n); paint(); };
     return b;
   };
   const grid = el('table');
   grid.setAttribute('role', 'grid');
   grid.setAttribute('aria-labelledby', 'calTitle');
-  const days = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-  const head = el('tr', {}, ...days.map((d) => {
-    const th = el('th', { textContent: d === 'miércoles' ? 'X' : d[0].toUpperCase(), scope: 'col' });
+  // Cabecera de lunes a domingo; en español el miércoles es la X.
+  const head = el('tr', {}, ...Array.from({ length: 7 }, () => el('th', { scope: 'col' })));
+  const labelDays = () => [...head.children].forEach((th, i) => {
+    const d = format({ weekday: 'long' }).format(new Date(2024, 0, 1 + i)); // 1 de enero de 2024 fue lunes
+    th.textContent = lang === 'es' && i === 2 ? 'X' : d[0].toUpperCase();
     th.abbr = d;
-    return th;
-  }));
+  });
+  labelDays();
   const body = el('tbody');
   grid.append(el('thead', {}, head), body);
-  const clear = el('button', { type: 'button', className: 'x', textContent: 'Sin fecha' });
+  const clear = el('button', { type: 'button', className: 'x', textContent: tr('date.none') });
+  clear.dataset.i18n = 'date.none';
   clear.onclick = () => pick('');
-  datePanel.append(el('div', { className: 'calHead' }, arrow(-1, 'Mes anterior', 'M15 5l-7 7 7 7'), title, arrow(1, 'Mes siguiente', 'M9 5l7 7-7 7')), grid, clear);
+  datePanel.append(el('div', { className: 'calHead' }, arrow(-1, 'date.prev', 'M15 5l-7 7 7 7'), title, arrow(1, 'date.next', 'M9 5l7 7-7 7')), grid, clear);
 
   function paint(moveFocus = false) {
     const name = monthName.format(focus);
@@ -116,7 +123,7 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
 
   function setDate(v) {
     value = fromIso(v) ? v : '';
-    dateButton.textContent = value ? short.format(fromIso(value)).replace(/\./g, '') : 'Elegir';
+    dateButton.textContent = value ? short.format(fromIso(value)).replace(/\./g, '') : tr('date.choose');
     dateButton.classList.toggle('empty', !value);
   }
 
@@ -139,7 +146,8 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   const pad = (n) => String(n).padStart(2, '0');
   const keypad = (label, values, choose) => {
     const box = el('div', { className: 'clock', role: 'group' });
-    box.setAttribute('aria-label', label);
+    box.dataset.i18nAria = label;
+    box.setAttribute('aria-label', tr(label));
     const buttons = values.map((v) => {
       const b = el('button', { type: 'button', textContent: v });
       b.onclick = () => choose(v);
@@ -163,13 +171,13 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
     onTime(t);
     if (close) closeTime();
   };
-  const quick = keypad('Horas habituales', ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30'], (t) => chooseTime(t, true));
-  const hours = keypad('Hora', Array.from({ length: 24 }, (_, h) => pad(h)), (h) => {
+  const quick = keypad('time.quick', ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30'], (t) => chooseTime(t, true));
+  const hours = keypad('time.hour', Array.from({ length: 24 }, (_, h) => pad(h)), (h) => {
     chooseTime(`${h}:${now()[1] || '00'}`, false);
     // Sigue abierto para los minutos.
     (minutes.buttons.find((b) => b.getAttribute('aria-pressed') === 'true') || minutes.buttons[0]).focus();
   });
-  const minutes = keypad('Minutos', Array.from({ length: 12 }, (_, i) => pad(i * 5)), (m) => chooseTime(`${now()[0] || '21'}:${m}`, true));
+  const minutes = keypad('time.minutes', Array.from({ length: 12 }, (_, i) => pad(i * 5)), (m) => chooseTime(`${now()[0] || '21'}:${m}`, true));
   quick.box.classList.add('quick');
   hours.box.classList.add('hours');
   minutes.box.classList.add('minutes');
@@ -243,5 +251,7 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   });
 
   setDate('');
-  return { setDate, setTime };
+  // Al cambiar de idioma: cabecera, fecha elegida y mes a la vista.
+  const relabel = () => { labelDays(); setDate(value); if (!datePanel.hidden) paint(); };
+  return { setDate, setTime, relabel };
 }

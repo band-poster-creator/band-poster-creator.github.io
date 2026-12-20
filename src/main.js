@@ -19,6 +19,7 @@ import { setupEditor } from './edit.js';
 import { posterPdf } from './pdf.js';
 import { prepareLogo } from './lib/logo.js';
 import { toCanvas, toBlob, removeBg, brokenImport, placeholders } from './images.js';
+import { t, lang, translate, setLang, dateNames } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -44,13 +45,13 @@ function posterInput(seed = state.seeds[state.pos], format = state.format) {
     src: m.useCut && m.cut ? m.cut : m.photo,
   }));
   const figs = (photos.length ? photos : demo).map((p) => ({ ...p, ratio: p.cut ? p.src.width / p.src.height : 0.8 }));
-  const sample = empty ? { band: 'Vuestra banda', venue: 'La sala', place: 'Calle y ciudad', time: '21:30', date: '2027-01-23' } : {};
+  const sample = empty ? { band: t('poster.band'), venue: t('poster.venue'), place: t('poster.place'), time: '21:30', date: '2027-01-23' } : {};
   const v = { ...f, ...sample };
   return {
     style: state.style, format, seed, figs,
     palette: state.palettes[state.style], moves: state.moves[moveKey(seed, format)],
     data: {
-      band: state.bandLogo && !state.showName ? '' : v.band || '', bandLogo: state.bandLogo, time: v.time || '', date: parseDate(v.date), venue: v.venue || '',
+      band: state.bandLogo && !state.showName ? '' : v.band || '', bandLogo: state.bandLogo, time: v.time || '', hour: v.time ? t('poster.hour', { time: v.time }) : '', live: t('poster.live'), date: parseDate(v.date, dateNames()), venue: v.venue || '',
       place: v.place || '', extra: v.extra || '', logo: state.logo?.canvas || null,
     },
   };
@@ -88,7 +89,7 @@ async function draw() {
       drawnWidth = previewWidth();
       const shot = await renderPoster({ ...posterInput(), width: drawnWidth });
       shot.canvas.setAttribute('role', 'img');
-      shot.canvas.setAttribute('aria-label', 'Vista previa del póster');
+      shot.canvas.setAttribute('aria-label', t('studio.preview'));
       $('poster').replaceChildren(shot.canvas);
       document.documentElement.style.setProperty('--tint', shot.tint);
       editor.update(shot);
@@ -97,7 +98,7 @@ async function draw() {
     } while (again);
   } catch (e) {
     console.error(e);
-    status('No se ha podido dibujar el póster. Prueba otra variación.');
+    status(t('status.drawFailed'));
   } finally {
     drawing = false;
     if (!drawTimer && !stale) {
@@ -112,7 +113,7 @@ function renderSample() {
   const noText = !Object.values(state.fields).some(Boolean) && !state.bandLogo;
   const noPeople = !state.members.length;
   $('sample').hidden = !noText && !noPeople;
-  $('sample').firstChild.textContent = noText && noPeople ? 'Es un ejemplo' : noText ? 'Los textos son de ejemplo' : 'Las personas son de ejemplo';
+  $('sample').firstChild.textContent = t(noText && noPeople ? 'sample.all' : noText ? 'sample.text' : 'sample.people');
 }
 $('sample').querySelector('button').onclick = () => {
   show('form');
@@ -138,7 +139,7 @@ function renderStrip() {
     strip.append(b);
   }
   [...strip.children].forEach((b, i) => {
-    b.setAttribute('aria-label', `Variación ${start + i + 1}`);
+    b.setAttribute('aria-label', t('studio.variation', { n: start + i + 1 }));
     b.setAttribute('aria-pressed', start + i === state.pos);
   });
   requestAnimationFrame(() => centerPressed(strip));
@@ -213,7 +214,7 @@ async function persist() {
     });
   } catch (e) {
     console.error(e);
-    status('No se ha podido guardar en el navegador. Descarga el póster antes de cerrar.');
+    status(t('status.saveFailed'));
   }
 }
 
@@ -248,11 +249,11 @@ function restore(snap) {
 
 function undo(redo = false) {
   const [from, to] = redo ? [history.ahead, history.back] : [history.back, history.ahead];
-  if (!from.length) return status(redo ? 'No hay nada que rehacer.' : 'No hay nada que deshacer.');
+  if (!from.length) return status(t(redo ? 'status.nothingRedo' : 'status.nothingUndo'));
   to.push(snapshot());
   restore(from.pop());
   hideUndo();
-  status(redo ? 'Rehecho.' : 'Deshecho.');
+  status(t(redo ? 'status.redone' : 'status.undone'));
 }
 
 let undoTimer;
@@ -287,13 +288,13 @@ function memberRow(m, i) {
   const li = document.createElement('li');
   li.className = picked === m.id ? 'member on' : 'member';
   li.dataset.id = m.id;
-  const name = `persona ${i + 1}`;
+  const n = i + 1;
 
   const pic = document.createElement('div');
   pic.className = 'pic';
   const thumb = document.createElement('img');
   thumb.className = 'thumb';
-  thumb.alt = `Foto de la ${name}`;
+  thumb.alt = t('member.photo', { n });
   const shown = m.useCut && m.cut ? m.cut : m.photo;
   const mini = document.createElement('canvas');
   const k = 160 / Math.max(shown.width, shown.height);
@@ -312,21 +313,21 @@ function memberRow(m, i) {
     first.className = 'check';
     const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: m.useCut });
     box.onchange = () => { remember(); m.useCut = box.checked; renderMembers(); changed(); };
-    first.append(box, 'Quitar fondo');
+    first.append(box, t('member.cutout'));
   } else {
     first.className = m.error ? 'state bad' : 'state';
-    first.textContent = m.error || m.progress || 'En cola para recortar';
+    first.textContent = m.error ? t(m.error) : m.progress || t('member.queued');
     m.stateEl = first;
     if (m.error) {
-      const again = Object.assign(document.createElement('button'), { type: 'button', className: 'retry', textContent: 'Reintentar' });
-      again.setAttribute('aria-label', `Reintentar el recorte de la ${name}`);
+      const again = Object.assign(document.createElement('button'), { type: 'button', className: 'retry', textContent: t('member.retry') });
+      again.setAttribute('aria-label', t('member.retryLabel', { n }));
       again.onclick = () => retryCut(m);
       first.append(' ', again);
     }
   }
   const size = document.createElement('label');
   size.className = 'size';
-  size.textContent = 'Tamaño';
+  size.textContent = t('member.size');
   const range = Object.assign(document.createElement('input'), { type: 'range', min: 0.6, max: 1.6, step: 0.05 });
   range.value = m.zoom;
   range.oninput = () => { remember(`zoom:${m.id}`); m.zoom = Number(range.value); changed({ wait: 120 }); };
@@ -334,13 +335,13 @@ function memberRow(m, i) {
   body.append(first, size);
 
   const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'remove', innerHTML: CROSS });
-  remove.setAttribute('aria-label', `Quitar a la ${name}`);
+  remove.setAttribute('aria-label', t('member.remove', { n }));
   remove.onclick = () => {
     remember();
     state.members = state.members.filter((o) => o !== m);
     renderMembers();
     changed();
-    offerUndo(`Has quitado a la ${name}.`);
+    offerUndo(t('member.removed', { n }));
     // El foco pasa a la fila siguiente, o al botón de añadir.
     ($('members').children[Math.min(i, state.members.length - 1)]?.querySelector('.remove') || $('photoInput')).focus();
   };
@@ -372,7 +373,7 @@ function swapMembers(a, b) {
   }
   renderMembers();
   changed();
-  offerUndo(`Cambiadas de sitio la persona ${i + 1} y la ${j + 1}.`);
+  offerUndo(t('member.swapped', { a: i + 1, b: j + 1 }));
   return true;
 }
 
@@ -389,13 +390,13 @@ function enqueueCut(m) {
     if (!state.members.includes(m)) return;
     // Sin red ni se intenta: así el recortador no queda bloqueado y se reintenta al volver.
     if (!navigator.onLine && !cutterReady) {
-      m.error = 'Sin conexión: se usa la foto entera hasta que vuelva.';
+      m.error = 'cut.offline';
       renderMembers();
       changed();
       return;
     }
     try {
-      tell('Preparando el recorte…');
+      tell(t('cut.preparing'));
       const cut = await removeBg(m.photo, tell);
       cutterReady = true;
       m.cutBlob = await toBlob(cut);
@@ -403,9 +404,7 @@ function enqueueCut(m) {
     } catch (e) {
       console.error(e);
       if (brokenImport(e)) needsReload = true;
-      m.error = navigator.onLine
-        ? 'No se ha podido recortar. Se usa la foto entera.'
-        : 'Sin conexión: se usa la foto entera hasta que vuelva.';
+      m.error = navigator.onLine ? 'cut.failed' : 'cut.offline';
     }
     renderMembers();
     changed();
@@ -440,7 +439,7 @@ async function addPhotos(files) {
       status();
     } catch (e) {
       console.error(e);
-      status(`No se puede abrir ${file.name}. Prueba con JPG, PNG o WebP.`);
+      status(t('status.badPhoto', { name: file.name }));
     }
   }
   renderMembers();
@@ -449,8 +448,8 @@ async function addPhotos(files) {
 
 // ---------- Logos ----------
 const LOGOS = {
-  bandLogo: { name: 'logo de la banda', empty: 'De la banda', read: (c) => ({ raw: c, ...prepareLogo(c) }) },
-  logo: { name: 'logo de la sala', empty: 'De la sala', read: (c) => ({ raw: c, canvas: c }) },
+  bandLogo: { empty: 'logo.band', read: (c) => ({ raw: c, ...prepareLogo(c) }) },
+  logo: { empty: 'logo.venue', read: (c) => ({ raw: c, canvas: c }) },
 };
 
 async function readLogo(key, blob) {
@@ -462,9 +461,9 @@ function renderLogo(key) {
     $('nameToo').hidden = !state.bandLogo;
     $('showName').checked = state.showName;
   }
-  const { name, empty } = LOGOS[key];
   const has = !!state[key];
-  $(key).replaceChildren(has ? Object.assign(new Image(), { alt: name, src: state[key].raw.toDataURL() }) : empty);
+  const alt = t(key === 'bandLogo' ? 'logo.bandLabel' : 'logo.venueLabel');
+  $(key).replaceChildren(has ? Object.assign(new Image(), { alt, src: state[key].raw.toDataURL() }) : t(LOGOS[key].empty));
   $(key).parentElement.classList.toggle('filled', has);
   $(`${key}Remove`).hidden = !has;
 }
@@ -478,7 +477,7 @@ async function setLogo(key, file) {
     changed();
   } catch (e) {
     console.error(e);
-    status(`No se puede abrir ${file.name}. Prueba con PNG, JPG o SVG.`);
+    status(t('status.badLogo', { name: file.name }));
   }
 }
 
@@ -509,7 +508,7 @@ function renderColors() {
     };
     return b;
   };
-  $('colors').replaceChildren(pick(undefined, 'Auto'), ...palettes.map((p, i) => pick(i, `Colores ${i + 1}`, p)));
+  $('colors').replaceChildren(pick(undefined, t('studio.auto')), ...palettes.map((p, i) => pick(i, t('studio.palette', { n: i + 1 }), p)));
   requestAnimationFrame(() => centerPressed($('colors')));
 }
 
@@ -540,6 +539,7 @@ for (const [key, options] of [['style', STYLES], ['format', FORMATS]])
   for (const [value, { label }] of Object.entries(options)) {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
     b.dataset.value = value;
+    if (key === 'style' && value === 'psych') b.dataset.i18n = 'style.psych';
     b.onclick = () => {
       state[key] = value;
       editor.clear();
@@ -601,32 +601,32 @@ async function exporting(text, work) {
     await work();
   } catch (e) {
     console.error(e);
-    status('No se ha podido crear el archivo. Cierra otras pestañas y vuelve a intentarlo.');
+    status(t('status.exportFailed'));
   } finally {
     for (const b of exportButtons) b.disabled = false;
     $('download').classList.remove('busy');
   }
 }
 
-$('download').onclick = () => exporting('Creando el PNG…', async () => {
+$('download').onclick = () => exporting(t('status.makingPng'), async () => {
   const { blob, name } = await makePng();
   saveFile(blob, name);
-  status('PNG descargado.');
+  status(t('status.pngDone'));
 });
 
 const exports = {
-  pdf: () => exporting('Creando el PDF…', async () => {
+  pdf: () => exporting(t('status.makingPdf'), async () => {
     const { blob, width, height } = await makeImage('a3', 'image/jpeg');
     saveFile(await posterPdf(blob, width, height), fileName('a3', 'pdf'));
-    status('PDF descargado.');
+    status(t('status.pdfDone'));
   }),
-  all: () => exporting('Creando los tres formatos…', async () => {
+  all: () => exporting(t('status.makingAll'), async () => {
     const all = Object.entries(FORMATS);
     for (const [i, [format, { label }]] of all.entries()) {
-      status(`Creando ${i + 1} de ${all.length}: ${label}…`, { keep: true });
+      status(t('status.makingOne', { i: i + 1, n: all.length, label }), { keep: true });
       saveFile((await makeImage(format)).blob, fileName(format, 'png'));
     }
-    status('Descargados A3, post y story.');
+    status(t('status.allDone'));
   }),
 };
 
@@ -651,7 +651,7 @@ addEventListener('pointerdown', (e) => {
 });
 
 $('share').hidden = !navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] });
-$('share').onclick = () => exporting('Creando el PNG…', async () => {
+$('share').onclick = () => exporting(t('status.makingPng'), async () => {
   const { blob, name } = await makePng();
   try {
     await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] });
@@ -659,7 +659,7 @@ $('share').onclick = () => exporting('Creando el PNG…', async () => {
   } catch (e) {
     if (e.name === 'AbortError') return status();
     // El navegador solo deja compartir justo después de un toque, y crear el PNG puede tardar más.
-    if (e.name === 'NotAllowedError') return status('Ya está listo. Toca otra vez para compartir.');
+    if (e.name === 'NotAllowedError') return status(t('status.tapShare'));
     throw e;
   }
 });
@@ -680,7 +680,6 @@ form.addEventListener('input', (e) => {
 });
 for (const key of Object.keys(LOGOS)) $(`${key}Input`).onchange = (e) => { setLogo(key, e.target.files[0]); e.target.value = ''; };
 for (const key of Object.keys(LOGOS)) {
-  $(`${key}Remove`).setAttribute('aria-label', `Quitar ${LOGOS[key].name}`);
   $(`${key}Remove`).onclick = () => { state[key] = null; renderLogo(key); changed(); };
 }
 $('showName').onchange = (e) => { state.showName = e.target.checked; changed(); };
@@ -697,7 +696,7 @@ addEventListener('drop', (e) => {
   if (key && files.length) setLogo(key, files[0]);
   else addPhotos(files);
 });
-if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.desk').textContent = ' También puedes arrastrarlas aquí o pegarlas con ⌘V.';
+if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.desk').dataset.i18n = 'hint.deskMac';
 // Pegar una imagen copiada (Ctrl+V) la añade como foto; el texto se pega como siempre.
 addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
@@ -730,10 +729,23 @@ try {
 } catch (e) {
   console.error(e);
 }
+translate();
 renderControls();
 renderMembers();
 for (const key of Object.keys(LOGOS)) renderLogo(key);
 draw();
+
+// Cambiar de idioma: textos de la página, lo que se pinta desde aquí y el póster.
+$('lang').onclick = () => {
+  setLang(lang === 'es' ? 'en' : 'es');
+  status();
+  renderControls();
+  renderMembers();
+  for (const key of Object.keys(LOGOS)) renderLogo(key);
+  when.relabel();
+  png = { version: -1 };
+  changed();
+};
 
 setupInstall({ button: $('install'), hint: $('installHint') });
 setupWorker({

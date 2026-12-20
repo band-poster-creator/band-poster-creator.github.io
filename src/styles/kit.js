@@ -16,7 +16,7 @@ export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
 export function facts(d) {
   return {
     when: d.date ? `${d.date.weekday} ${d.date.day} ${d.date.month}` : '',
-    hour: d.time ? `${d.time} H` : '',
+    hour: d.hour ?? (d.time ? `${d.time} H` : ''),
     venue: d.venue, place: d.place, extra: d.extra,
   };
 }

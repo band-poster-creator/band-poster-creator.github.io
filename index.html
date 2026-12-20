@@ -19,98 +19,98 @@
   <script type="module" src="/src/main.js"></script>
 </head>
 <body data-view="poster">
-  <header><h1><img src="./icons/mark.svg" alt="" width="34" height="40">Band Poster Creator</h1></header>
+  <header><h1><img src="./icons/mark.svg" alt="" width="34" height="40">Band Poster Creator</h1><button id="lang" type="button" data-i18n="lang.switch" data-i18n-aria="lang.switchLabel">EN</button></header>
   <main class="app">
-  <form id="form" autocomplete="off" aria-label="Datos del concierto">
+  <form id="form" autocomplete="off" aria-label="Datos del concierto" data-i18n-aria="form.label">
 
     <section aria-labelledby="s1">
-      <h2 id="s1">Concierto</h2>
-      <label>Banda <input name="band" maxlength="60" placeholder="Nombre de la banda"></label>
+      <h2 id="s1" data-i18n="form.gig">Concierto</h2>
+      <label><span data-i18n="form.band">Banda</span> <input name="band" maxlength="60" placeholder="Nombre de la banda" data-i18n-placeholder="form.bandPh"></label>
       <div class="pair">
-        <div class="field"><span id="dateLabel">Fecha</span><button id="dateButton" type="button" aria-labelledby="dateLabel dateButton" aria-expanded="false" aria-controls="datePanel"></button></div>
-        <label>Hora <input id="timeInput" name="time" inputmode="numeric" maxlength="7" placeholder="21:30"></label>
+        <div class="field"><span id="dateLabel" data-i18n="form.date">Fecha</span><button id="dateButton" type="button" aria-labelledby="dateLabel dateButton" aria-expanded="false" aria-controls="datePanel"></button></div>
+        <label><span data-i18n="form.time">Hora</span> <input id="timeInput" name="time" inputmode="numeric" maxlength="7" placeholder="21:30"></label>
       </div>
       <div id="datePanel" class="panel" hidden></div>
-      <div id="timePanel" class="panel times" role="group" aria-label="Elegir la hora" hidden></div>
-      <label>Sala <input name="venue" maxlength="50" placeholder="Nombre del sitio"></label>
-      <label>Localización <input name="place" maxlength="70" placeholder="Calle y ciudad"></label>
-      <label>Algo más <input name="extra" maxlength="60" placeholder="Opcional: precio, teloneros"></label>
+      <div id="timePanel" class="panel times" role="group" aria-label="Elegir la hora" data-i18n-aria="form.timePanel" hidden></div>
+      <label><span data-i18n="form.venue">Sala</span> <input name="venue" maxlength="50" placeholder="Nombre del sitio" data-i18n-placeholder="form.venuePh"></label>
+      <label><span data-i18n="form.place">Localización</span> <input name="place" maxlength="70" placeholder="Calle y ciudad" data-i18n-placeholder="form.placePh"></label>
+      <label><span data-i18n="form.extra">Algo más</span> <input name="extra" maxlength="60" placeholder="Opcional: precio, teloneros" data-i18n-placeholder="form.extraPh"></label>
     </section>
 
     <section aria-labelledby="s2">
-      <h2 id="s2">Integrantes</h2>
+      <h2 id="s2" data-i18n="form.members">Integrantes</h2>
       <ul id="members"></ul>
-      <label class="file" id="drop">Añadir fotos<input id="photoInput" type="file" accept="image/*" multiple></label>
-      <p class="hint">Una foto por persona. No salen de tu navegador.<span class="desk"> También puedes arrastrarlas aquí o pegarlas con Ctrl+V.</span></p>
-      <p class="hint">En el póster, toca a alguien para moverlo, girarlo o ponerlo delante o detrás de los demás.</p>
+      <label class="file" id="drop"><span data-i18n="form.addPhotos">Añadir fotos</span><input id="photoInput" type="file" accept="image/*" multiple></label>
+      <p class="hint"><span data-i18n="hint.photos">Una foto por persona. No salen de tu navegador.</span><span class="desk" data-i18n="hint.desk"> También puedes arrastrarlas aquí o pegarlas con Ctrl+V.</span></p>
+      <p class="hint" data-i18n="hint.poster">En el póster, toca a alguien para moverlo, girarlo o ponerlo delante o detrás de los demás.</p>
     </section>
 
     <section aria-labelledby="s3">
-      <h2 id="s3">Logos</h2>
+      <h2 id="s3" data-i18n="form.logos">Logos</h2>
       <div class="pair">
         <div class="logo">
-          <label class="file"><span id="bandLogo">De la banda</span><input id="bandLogoInput" type="file" accept="image/*" aria-label="Logo de la banda"></label>
-          <button id="bandLogoRemove" type="button" class="x" hidden>Quitar</button>
+          <label class="file"><span id="bandLogo">De la banda</span><input id="bandLogoInput" type="file" accept="image/*" aria-label="Logo de la banda" data-i18n-aria="logo.bandLabel"></label>
+          <button id="bandLogoRemove" type="button" class="x" data-i18n="logo.remove" data-i18n-aria="logo.removeBand" hidden>Quitar</button>
         </div>
         <div class="logo">
-          <label class="file"><span id="logo">De la sala</span><input id="logoInput" type="file" accept="image/*" aria-label="Logo de la sala"></label>
-          <button id="logoRemove" type="button" class="x" hidden>Quitar</button>
+          <label class="file"><span id="logo">De la sala</span><input id="logoInput" type="file" accept="image/*" aria-label="Logo de la sala" data-i18n-aria="logo.venueLabel"></label>
+          <button id="logoRemove" type="button" class="x" data-i18n="logo.remove" data-i18n-aria="logo.removeVenue" hidden>Quitar</button>
         </div>
       </div>
-      <label id="nameToo" class="check" hidden><input id="showName" type="checkbox">Poner también el nombre de la banda</label>
+      <label id="nameToo" class="check" hidden><input id="showName" type="checkbox"><span data-i18n="logo.nameToo">Poner también el nombre de la banda</span></label>
     </section>
-    <button id="install" type="button" class="file" hidden>Instalar la app</button>
-    <p id="installHint" class="hint" hidden>Para instalarla en iPhone o iPad: Compartir y «Añadir a pantalla de inicio».</p>
-    <footer class="credits">Hecho por <a href="https://github.com/r-dvl" target="_blank" rel="noopener">r-dvl</a></footer>
+    <button id="install" type="button" class="file" data-i18n="install.button" hidden>Instalar la app</button>
+    <p id="installHint" class="hint" data-i18n="install.ios" hidden>Para instalarla en iPhone o iPad: Compartir y «Añadir a pantalla de inicio».</p>
+    <footer class="credits"><span data-i18n="credits.by">Hecho por </span><a href="https://github.com/r-dvl" target="_blank" rel="noopener">r-dvl</a></footer>
   </form>
 
   <div class="studio">
-    <div id="style" class="seg" role="group" aria-label="Estilo"></div>
+    <div id="style" class="seg" role="group" aria-label="Estilo" data-i18n-aria="studio.style"></div>
     <div class="side">
-      <div id="format" class="seg" role="group" aria-label="Formato"></div>
-      <div id="colors" role="group" aria-label="Colores"></div>
+      <div id="format" class="seg" role="group" aria-label="Formato" data-i18n-aria="studio.format"></div>
+      <div id="colors" role="group" aria-label="Colores" data-i18n-aria="studio.colors"></div>
     </div>
-    <div id="sample" role="note" hidden><span></span><button type="button">Poner los vuestros</button></div>
+    <div id="sample" role="note" hidden><span></span><button type="button" data-i18n="sample.fill">Poner los vuestros</button></div>
     <div id="stage" aria-busy="true">
       <div id="poster"></div>
-      <div id="tools" role="group" aria-label="Ajustar a esta persona" hidden>
-        <button type="button" data-do="swap" class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span>Cambiar de sitio</span></button>
-        <button type="button" data-do="front" aria-label="Poner delante de los demás" title="Delante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M4 17l8 4 8-4"/></svg></button>
-        <button type="button" data-do="back" aria-label="Poner detrás de los demás" title="Detrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M4 17l8 4 8-4"/></svg></button>
-        <button type="button" data-do="smaller" aria-label="Más pequeño"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-        <button type="button" data-do="bigger" aria-label="Más grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-        <button type="button" data-do="left" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 10a8 8 0 1 1-.4 4"/></svg></button>
-        <button type="button" data-do="right" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M19.5 10a8 8 0 1 0 .4 4"/></svg></button>
-        <button type="button" data-do="reset" class="label" aria-label="Restablecer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2"/></svg><span>Restablecer</span></button>
-        <p class="pick" aria-live="polite">Toca a la persona con la que cambiarla</p>
-        <button type="button" data-do="cancel" class="pick">Cancelar</button>
+      <div id="tools" role="group" aria-label="Ajustar a esta persona" data-i18n-aria="tools.label" hidden>
+        <button type="button" data-do="swap" class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span data-i18n="tools.swap">Cambiar de sitio</span></button>
+        <button type="button" data-do="front" aria-label="Poner delante de los demás" title="Delante" data-i18n-aria="tools.front" data-i18n-title="tools.frontShort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M4 17l8 4 8-4"/></svg></button>
+        <button type="button" data-do="back" aria-label="Poner detrás de los demás" title="Detrás" data-i18n-aria="tools.back" data-i18n-title="tools.backShort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M4 17l8 4 8-4"/></svg></button>
+        <button type="button" data-do="smaller" aria-label="Más pequeño" data-i18n-aria="tools.smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" data-do="bigger" aria-label="Más grande" data-i18n-aria="tools.bigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button type="button" data-do="left" aria-label="Girar a la izquierda" data-i18n-aria="tools.left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 10a8 8 0 1 1-.4 4"/></svg></button>
+        <button type="button" data-do="right" aria-label="Girar a la derecha" data-i18n-aria="tools.right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M19.5 10a8 8 0 1 0 .4 4"/></svg></button>
+        <button type="button" data-do="reset" class="label" aria-label="Restablecer" data-i18n-aria="tools.reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2"/></svg><span data-i18n="tools.reset">Restablecer</span></button>
+        <p class="pick" aria-live="polite" data-i18n="tools.pick">Toca a la persona con la que cambiarla</p>
+        <button type="button" data-do="cancel" class="pick" data-i18n="tools.cancel">Cancelar</button>
       </div>
     </div>
     <div class="takes">
-      <button id="prev" type="button" aria-label="Variaciones anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div id="strip" role="group" aria-label="Variaciones"></div>
-      <button id="next" type="button" aria-label="Más variaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="prev" type="button" aria-label="Variaciones anteriores" data-i18n-aria="studio.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="strip" role="group" aria-label="Variaciones" data-i18n-aria="studio.strip"></div>
+      <button id="next" type="button" aria-label="Más variaciones" data-i18n-aria="studio.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
   </div>
   </main>
 
-  <section class="dock" aria-label="Vista y descarga">
-    <div class="seg tabs" role="group" aria-label="Vista">
-      <button type="button" data-go="form">Datos</button>
-      <button type="button" data-go="poster">Póster</button>
+  <section class="dock" aria-label="Vista y descarga" data-i18n-aria="dock.label">
+    <div class="seg tabs" role="group" aria-label="Vista" data-i18n-aria="dock.view">
+      <button type="button" data-go="form" data-i18n="dock.form">Datos</button>
+      <button type="button" data-go="poster" data-i18n="dock.poster">Póster</button>
     </div>
-    <button id="share" type="button" aria-label="Compartir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v8h14v-8"/></svg></button>
+    <button id="share" type="button" aria-label="Compartir" data-i18n-aria="dock.share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v8h14v-8"/></svg></button>
     <div class="split">
-      <button id="download" type="button">Descargar</button>
-      <button id="more" type="button" aria-label="Más formas de descargar" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+      <button id="download" type="button" data-i18n="dock.download">Descargar</button>
+      <button id="more" type="button" aria-label="Más formas de descargar" data-i18n-aria="dock.more" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
       <div id="menu" role="menu" hidden>
-        <button type="button" role="menuitem" data-get="pdf">A3 en PDF<small>Para la imprenta, con 3 mm de sangrado</small></button>
-        <button type="button" role="menuitem" data-get="all">Los tres formatos<small>A3, post y story en PNG</small></button>
+        <button type="button" role="menuitem" data-get="pdf"><span data-i18n="menu.pdf">A3 en PDF</span><small data-i18n="menu.pdfNote">Para la imprenta, con 3 mm de sangrado</small></button>
+        <button type="button" role="menuitem" data-get="all"><span data-i18n="menu.all">Los tres formatos</span><small data-i18n="menu.allNote">A3, post y story en PNG</small></button>
       </div>
     </div>
   </section>
   <p id="status" role="status"></p>
-  <div id="undo" role="status" hidden><span></span><button type="button">Deshacer</button></div>
-  <div id="update" role="status" hidden>Hay una versión nueva. <button type="button">Actualizar</button></div>
+  <div id="undo" role="status" hidden><span></span><button type="button" data-i18n="undo.button">Deshacer</button></div>
+  <div id="update" role="status" hidden><span data-i18n="update.text">Hay una versión nueva. </span><button type="button" data-i18n="update.button">Actualizar</button></div>
 </body>
 </html>

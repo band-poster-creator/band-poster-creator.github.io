@@ -88,7 +88,7 @@ export function minimal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   let right = W - M;
   if (data.logo) right -= drawVenueLogo(ctx, data.logo, { right, cy: i0 + 5 + (ih - 5) / 2 + 8, maxW: 190, maxH: ih * 0.8, pad: 12 }) + 30;
   const cols = [
-    [data.date && `${data.date.weekday[0]}${data.date.weekday.slice(1).toLowerCase()}`, data.date && `${data.date.day} ${data.date.month.toLowerCase()}`, info.hour && info.hour.toLowerCase()],
+    [data.date && `${data.date.weekdayName[0].toUpperCase()}${data.date.weekdayName.slice(1)}`, data.date && `${data.date.day} ${data.date.monthName}`, info.hour && info.hour.toLowerCase()],
     [info.venue, info.place, info.extra],
   ].map((c) => c.filter(Boolean)).filter((c) => c.length);
   const gap = 34;

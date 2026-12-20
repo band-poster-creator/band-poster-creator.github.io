@@ -77,7 +77,7 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   const r = rng.sub('bg');
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, W, H);
-  const words = [data.band, info.venue, info.when, info.hour].filter(Boolean).join('  /  ') || 'EN DIRECTO';
+  const words = [data.band, info.venue, info.when, info.hour].filter(Boolean).join('  /  ') || data.live || 'EN DIRECTO';
   at(ctx, W / 2, H / 2, r.f(-0.35, 0.35), () => {
     ctx.fillStyle = dark ? PAPER : INK;
     ctx.globalAlpha = 0.16;

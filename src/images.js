@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { makeCanvas } from './lib/canvas.js';
 import { trim } from './lib/photo.js';
 
@@ -41,10 +42,10 @@ export async function removeBg(canvas, onProgress) {
   const got = new Map();
   const result = await removeBackground(await toBlob(canvas), {
     progress: (key, now, total) => {
-      if (!key.startsWith('fetch')) return onProgress('Recortando…');
+      if (!key.startsWith('fetch')) return onProgress(t('cut.cutting'));
       got.set(key, [now, total]);
       const sum = [...got.values()].reduce((a, [n, t]) => [a[0] + n, a[1] + t], [0, 0]);
-      onProgress(`Descargando el recortador, ${Math.round((sum[0] / sum[1]) * 100)}\u00a0%`);
+      onProgress(t('cut.downloading', { n: Math.round((sum[0] / sum[1]) * 100) }));
     },
   });
   const cut = trim(await toCanvas(result));

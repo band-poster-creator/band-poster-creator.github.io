@@ -3,12 +3,20 @@
 import { chromium } from 'playwright'; import fs from 'fs';
 // El Chromium de Playwright (npx playwright install chromium); si no está, el último en caché.
 let exe;
-export const launch = async () => {
+const start = async () => {
   try { return await chromium.launch(exe ? { executablePath: exe } : {}); } catch (e) {
     exe = fs.globSync(process.env.HOME + '/.cache/ms-playwright/chromium-*/*/chrome').sort().at(-1);
     if (!exe) throw e;
     return chromium.launch({ executablePath: exe });
   }
+};
+// Las pruebas van en español salvo que pidan otro idioma con `locale`.
+export const launch = async () => {
+  const b = await start();
+  const context = b.newContext.bind(b), page = b.newPage.bind(b);
+  b.newContext = (o = {}) => context({ locale: 'es-ES', ...o });
+  b.newPage = (o = {}) => page({ locale: 'es-ES', ...o });
+  return b;
 };
 export const ok = (n, v) => { console.log(v ? 'ok  ' : 'MAL ', n); if (!v) process.exitCode = 1; };
 export const watch = (p) => { p.on('console', m => m.type() === 'error' && console.log('ERR', m.text().slice(0, 300))); p.on('pageerror', e => console.log('PAGEERR', e.message)); return p; };

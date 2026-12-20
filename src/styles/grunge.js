@@ -294,7 +294,7 @@ export function grunge({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   const date = data.date && `${data.date.weekday} ${data.date.day} ${data.date.month}`;
   const rows = [
     (date || data.time) && [0.36, (y, h) => {
-      const timeText = data.time && `${data.time} H`;
+      const timeText = data.time && (data.hour ?? `${data.time} H`);
       const w = date ? strip(date, MARKER, left, y, timeText ? avail * 0.7 : avail, h, p.paper, p.ink) : 0;
       if (timeText) strip(timeText, MARKER, left + (w ? w + 12 : 0), y, avail - w - 12, h, z.titleTop && p.dark ? p.ink : light, z.titleTop && p.dark ? p.paper : p.ink);
     }],

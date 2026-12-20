@@ -297,7 +297,7 @@ export function pop({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     return parts.map((t) => ({ text: t, font, color, size }));
   };
   const lines = [
-    data.time && line(`${data.time} H`, BOWLBY, ih * 0.2, p.ink).map((l) => ({ ...l, pill: true })),
+    data.time && line(data.hour ?? `${data.time} H`, BOWLBY, ih * 0.2, p.ink).map((l) => ({ ...l, pill: true })),
     data.venue && line(data.venue.toUpperCase(), BOWLBY, ih * 0.3, '#ffffff'),
     data.place && line(data.place, LILITA, ih * 0.17, '#ffffff'),
     data.extra && line(data.extra, LILITA, ih * 0.15, p.pop),

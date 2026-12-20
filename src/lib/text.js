@@ -84,15 +84,21 @@ export function wrapFit(ctx, text, family, w, max, maxLines = 2) {
   return best;
 }
 
-const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const ES = {
+  days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+};
 
-export function parseDate(iso) {
+// `names` trae los días y meses del idioma del póster.
+export function parseDate(iso, { days, months } = ES) {
   const [y, m, d] = (iso || '').split('-').map(Number);
   if (!y || !m || !d) return null;
   return {
-    weekday: DAYS[new Date(y, m - 1, d).getDay()].toUpperCase(),
+    weekday: days[new Date(y, m - 1, d).getDay()].toUpperCase(),
     day: String(d),
-    month: MONTHS[m - 1].toUpperCase(),
+    month: months[m - 1].toUpperCase(),
+    // Tal cual se escriben en una frase: «miércoles», «septiembre» o «Wednesday», «September».
+    weekdayName: days[new Date(y, m - 1, d).getDay()],
+    monthName: months[m - 1],
   };
 }
