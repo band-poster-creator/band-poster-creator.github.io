@@ -281,7 +281,6 @@ addEventListener('keydown', (e) => {
 
 // ---------- Integrantes ----------
 // El orden de la lista es el orden en el póster, de izquierda a derecha.
-const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function memberRow(m, i) {
@@ -289,16 +288,6 @@ function memberRow(m, i) {
   li.className = picked === m.id ? 'member on' : 'member';
   li.dataset.id = m.id;
   const name = `persona ${i + 1}`;
-
-  const grip = Object.assign(document.createElement('button'), { type: 'button', className: 'grip', innerHTML: GRIP });
-  grip.setAttribute('aria-label', `Cambiar el orden de la ${name}. Usa las flechas arriba y abajo.`);
-  grip.onpointerdown = (e) => dragMember(e, li, i);
-  grip.onkeydown = (e) => {
-    const to = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: state.members.length - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    if (moveMember(i, to)) $('members').children[to].querySelector('.grip').focus();
-  };
 
   const pic = document.createElement('div');
   pic.className = 'pic';
@@ -331,7 +320,7 @@ function memberRow(m, i) {
     if (m.error) {
       const again = Object.assign(document.createElement('button'), { type: 'button', className: 'retry', textContent: 'Reintentar' });
       again.setAttribute('aria-label', `Reintentar el recorte de la ${name}`);
-      again.onclick = () => { retryCut(m); $('members').children[state.members.indexOf(m)]?.querySelector('.grip')?.focus(); };
+      again.onclick = () => retryCut(m);
       first.append(' ', again);
     }
   }
@@ -356,24 +345,12 @@ function memberRow(m, i) {
     ($('members').children[Math.min(i, state.members.length - 1)]?.querySelector('.remove') || $('photoInput')).focus();
   };
 
-  li.append(grip, pic, body, remove);
+  li.append(pic, body, remove);
   return li;
 }
 
 function renderMembers() {
   $('members').replaceChildren(...state.members.map(memberRow));
-  $('order').hidden = state.members.length < 2;
-}
-
-function moveMember(from, to) {
-  if (to < 0 || to >= state.members.length || to === from) return false;
-  remember();
-  const [m] = state.members.splice(from, 1);
-  state.members.splice(to, 0, m);
-  renderMembers();
-  changed();
-  offerUndo(`Ahora es la persona ${to + 1}.`);
-  return true;
 }
 
 // Cambia a dos personas de sitio en el póster. Los retoques de posición
@@ -397,51 +374,6 @@ function swapMembers(a, b) {
   changed();
   offerUndo(`Cambiadas de sitio la persona ${i + 1} y la ${j + 1}.`);
   return true;
-}
-
-// Arrastrar por el asa: la fila sigue al dedo y las demás le hacen hueco.
-function dragMember(e, li, from) {
-  if (e.button || state.members.length < 2) return;
-  e.preventDefault();
-  const grip = e.currentTarget;
-  grip.setPointerCapture(e.pointerId);
-  const items = [...$('members').children];
-  const rects = items.map((x) => x.getBoundingClientRect());
-  const step = rects[from].height + parseFloat(getComputedStyle($('members')).rowGap || 0);
-  const y0 = e.clientY, scroll0 = form.scrollTop;
-  let to = from, lastY = y0, roll = 0;
-  li.classList.add('dragging');
-
-  const follow = () => {
-    const dy = lastY - y0 + form.scrollTop - scroll0;
-    li.style.transform = `translateY(${dy}px)`;
-    const mid = rects[from].top + rects[from].height / 2 + dy;
-    to = rects.filter((r, k) => k !== from && r.top + r.height / 2 < mid).length;
-    items.forEach((x, k) => {
-      if (k === from) return;
-      const shift = from < k && k <= to ? -step : to <= k && k < from ? step : 0;
-      x.style.transform = shift ? `translateY(${shift}px)` : '';
-    });
-  };
-  // Cerca de los bordes, la lista se desplaza sola.
-  const edge = () => {
-    const box = form.getBoundingClientRect();
-    const v = lastY < box.top + 60 ? -8 : lastY > box.bottom - 60 ? 8 : 0;
-    if (v) { form.scrollTop += v; follow(); }
-    roll = requestAnimationFrame(edge);
-  };
-  roll = requestAnimationFrame(edge);
-
-  const end = (ev) => {
-    cancelAnimationFrame(roll);
-    grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
-    items.forEach((x) => { x.style.transform = ''; });
-    li.classList.remove('dragging');
-    if (ev.type === 'pointerup' && !moveMember(from, to)) grip.focus();
-    else if (ev.type === 'pointerup') $('members').children[to].querySelector('.grip').focus({ preventScroll: true });
-  };
-  grip.onpointermove = (ev) => { lastY = ev.clientY; follow(); };
-  grip.onpointerup = grip.onpointercancel = end;
 }
 
 let queue = Promise.resolve();

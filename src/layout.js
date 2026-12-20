@@ -98,7 +98,8 @@ export function groupLayout(rng, figs, [y0, y1]) {
       }
       return { ...p, x: cx - w / 2 + dx, y: p.bottom - h + dy, w, h, rot: rng.f(-0.045, 0.045) + turn, order: p.row * 10 + rng.next() };
     })
-    .sort((a, b) => a.order - b.order)
+    // `layer` lo pone la persona con «Delante» o «Detrás»; si no, manda la fila.
+    .sort((a, b) => a.order + (a.fig.layer || 0) * 100 - (b.order + (b.fig.layer || 0) * 100))
     .map((p, i) => {
       // `box` es lo que usa el editor para saber dónde está cada persona.
       p.fig.box = { x: p.x, y: p.y, w: p.w, h: p.h, rot: p.rot, order: i };

@@ -28,16 +28,14 @@ const r = p.locator('#members input[type=range]').first(); await r.focus();
 for (let k = 0; k < 5; k++) await r.press('ArrowRight'); await ready(p);
 ok('tamaño cambia', diff(s0, await pix(p)) > .1);
 await p.keyboard.press('Control+z'); await ready(p); ok('un Ctrl+Z deshace todo el arrastre del tamaño', diff(s0, await pix(p)) < .01);
-// reordenar con teclado y deshacer con el botón
+// quitar a la segunda y deshacer con el botón
 const t0 = await thumbs(p);
-await p.locator('#members .grip').nth(0).focus(); await p.keyboard.press('ArrowDown'); await ready(p);
-ok('aviso tras reordenar', (await p.textContent('#undo')).includes('persona 2'));
-
-await p.click('#undo button'); await ready(p); ok('deshacer reordenar', (await thumbs(p)).join() === t0.join());
+await p.locator('#members .remove').nth(1).click(); await ready(p);
+ok('aviso tras quitar', (await p.textContent('#undo')).includes('persona 2'));
+await p.click('#undo button'); await ready(p); ok('deshacer quitar', (await thumbs(p)).join() === t0.join());
 // Ctrl+Z dentro de un campo de texto es del navegador
 await p.fill('[name=band]', 'Hola'); await p.locator('[name=band]').press('Control+z');
 ok('Ctrl+Z en un campo no toca a las personas', (await thumbs(p)).join() === t0.join() && await p.locator('#members li').count() === 3);
-ok('las flechas del asa no mueven a nadie en el póster', true);
 await b.close();
 // móvil: el aviso cabe y queda por encima de la barra
 const b2 = await launch();

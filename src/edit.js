@@ -8,6 +8,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // getMove(id) y setMove(id, move | null) guardan los retoques de la variación actual.
 // swap(a, b) cambia a dos personas de sitio; canSwap(id) dice si se puede.
+// En un grupo, que se solapan, se pone a alguien delante o detrás; en un mosaico,
+// donde cada cual va en su casilla, lo que se ofrece es cambiar de sitio.
 export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => false, swap, onSelect = () => {} }) {
   let shot = null; // último póster dibujado: { canvas, people, floor }
   let selected = null;
@@ -60,7 +62,11 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
       width: `${w * k}px`, height: `${h * k}px`, transform: `rotate(${b.rot + d.turn}rad)`,
     });
     toolbar.querySelector('[data-do=reset]').disabled = !getMove(selected);
-    toolbar.querySelector('[data-do=swap]').hidden = !canSwap(selected);
+    const grid = !!b.clip, last = shot.people.length - 1;
+    toolbar.querySelector('[data-do=swap]').hidden = !grid || !canSwap(selected);
+    for (const k of ['front', 'back']) toolbar.querySelector(`[data-do=${k}]`).hidden = grid || !last;
+    toolbar.querySelector('[data-do=front]').disabled = b.order === last;
+    toolbar.querySelector('[data-do=back]').disabled = b.order === 0;
   }
 
   function select(id) {
@@ -74,7 +80,7 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
   function commit(d) {
     const old = { ...none(), ...getMove(selected) };
     setMove(selected, {
-      dx: old.dx + d.dx, dy: old.dy + d.dy,
+      ...old, dx: old.dx + d.dx, dy: old.dy + d.dy,
       turn: old.turn + d.turn, grow: clamp(old.grow * d.grow, 0.3, 3),
     });
   }
@@ -171,6 +177,8 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
     left: () => commit({ ...none(), turn: -0.06 }),
     right: () => commit({ ...none(), turn: 0.06 }),
     reset: () => setMove(selected, null),
+    front: () => setMove(selected, { ...none(), ...getMove(selected), layer: Math.max(...shot.people.map((p) => p.layer || 0)) + 1 }),
+    back: () => setMove(selected, { ...none(), ...getMove(selected), layer: Math.min(...shot.people.map((p) => p.layer || 0)) - 1 }),
     swap: () => { picking = true; place(); toolbar.querySelector('[data-do=cancel]').focus(); },
     cancel: () => { picking = false; place(); toolbar.querySelector('[data-do=swap]').focus(); },
   };
