@@ -7,7 +7,8 @@ export const FORMATS = {
   a3: { label: 'A3', px: [3400, 4808], top: 45, bottom: 45 },
   post: { label: 'Post', px: [1080, 1350], top: 40, bottom: 40 },
   // En story, Instagram tapa la franja de arriba y la de abajo.
-  story: { label: 'Story', px: [1080, 1920], top: 135, bottom: 175 },
+  // Meta pide dejar libres unos 250 px de 1920 abajo (responder) y algo menos arriba (perfil).
+  story: { label: 'Story', px: [1080, 1920], top: 213, bottom: 231 },
 };
 
 // Reparto vertical del póster. Todo en unidades de 1000 de ancho.
