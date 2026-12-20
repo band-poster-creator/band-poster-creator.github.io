@@ -87,8 +87,15 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     for (let y = -H; y < H; y += 27) ctx.fillText(line, -W * 1.1 - r.f(0, 260), y);
     ctx.globalAlpha = 1;
   });
-  const mid = (z.figs[0] + z.figs[1]) / 2, fh = z.figs[1] - z.figs[0];
+  // Las personas se colocan antes que los papeles de detrás, para que estos no asomen
+  // vacíos por encima de un grupo bajito (fotos apaisadas). Se mide sin lo arrastrado
+  // a mano, para que los papeles no salten al mover a alguien.
+  const f = rng.sub('figs');
+  const papers = f.shuffle([PAPER, p.accent, PAPER, p.bg === PAPER || dark ? p.accent : p.bg]);
+  const group = z.grid ? [] : groupLayout(f, f.shuffle(figs), z.figs);
   if (!z.grid) {
+    const top = Math.max(z.figs[0], Math.min(z.figs[1], ...group.map((b) => b.y - (b.fig.dy || 0))) - 30);
+    const fh = z.figs[1] - top, mid = (top + z.figs[1]) / 2;
     at(ctx, W / 2 + r.f(-90, 90), mid + fh * 0.08, r.f(-0.16, 0.16), () => scrap(r, r.f(820, 960), fh * 0.8, dark ? PAPER : INK, 0.08));
     at(ctx, W / 2 + r.f(-160, 160), mid + fh * 0.02, r.f(-0.22, 0.22), () => scrap(r, r.f(560, 760), fh * 0.82, p.accent, 0.1));
   }
@@ -128,8 +135,6 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   if (z.titleTop && z.grid) drawTitle();
 
   // ---------- Fotos ----------
-  const f = rng.sub('figs');
-  const papers = f.shuffle([PAPER, p.accent, PAPER, p.bg === PAPER || dark ? p.accent : p.bg]);
   if (z.grid) {
     gridLayout(f.shuffle(figs), z.figs, 30, 4).forEach((cell, i) => {
       const { x, y, w, h, fig } = cell;
@@ -148,7 +153,7 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
       ctx.restore();
     });
   } else {
-    groupLayout(f, f.shuffle(figs), z.figs).forEach((b, i) => {
+    group.forEach((b, i) => {
       const { src, cut: isCut } = b.fig;
       at(ctx, b.x + b.w / 2, b.y + b.h, b.rot * 1.0, () => {
         ctx.translate(-b.w / 2, -b.h);
