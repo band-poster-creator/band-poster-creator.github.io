@@ -26,7 +26,8 @@ const waitCut = (p) => p.waitForSelector('.member .check', { timeout: 180000 }).
 {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
   const p = watch(await ctx.newPage());
-  await open(p, url);
+  // Sin service worker la web publicada no queda aislada: se abre sin esperarlo.
+  await p.goto(url); await p.waitForSelector('#poster canvas');
   let block = true;
   await p.route(/\/assets\/dist-[^/]*\.js|@imgly\/background-removal/, (r) => (block ? r.abort() : r.continue()));
   await p.setInputFiles('#photoInput', 'astro.png');
