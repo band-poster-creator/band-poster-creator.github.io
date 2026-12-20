@@ -35,7 +35,11 @@ const waitCut = (p) => p.waitForSelector('.member .check', { timeout: 180000 }).
   ok('falla la carga: ofrece reintentar', failed && /No se ha podido recortar/.test(await rowText(p)));
   block = false;
   await Promise.all([p.waitForEvent('load'), p.click('.member .retry')]);
-  ok('tras recargar sigue la foto y se recorta', (await p.$$('#members li')).length === 1 && await waitCut(p));
+  await p.waitForSelector('#members li', { timeout: 15000 }).catch(() => {});
+  ok('tras recargar sigue la foto', (await p.$$('#members li')).length === 1);
+  const t0 = Date.now(), cut = await waitCut(p);
+  ok(`y se recorta (${((Date.now() - t0) / 1000).toFixed(0)} s)`, cut);
+  if (!cut) console.log('   estado:', await rowText(p).catch(() => 'sin fila'));
   await ctx.close();
 }
 await b.close();
