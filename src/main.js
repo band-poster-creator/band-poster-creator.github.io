@@ -755,10 +755,23 @@ $('showName').onchange = (e) => { state.showName = e.target.checked; changed(); 
 $('photoInput').onchange = (e) => { addPhotos([...e.target.files]); e.target.value = ''; };
 addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
+// Soltar sobre la casilla de un logo lo pone de logo; en cualquier otro sitio, son fotos.
+const logoUnder = (el) => Object.keys(LOGOS).find((key) => el?.closest?.('label')?.contains($(`${key}Input`)));
 addEventListener('drop', (e) => {
   e.preventDefault();
   $('drop').classList.remove('over');
-  addPhotos([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/')));
+  const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'));
+  const key = logoUnder(e.target);
+  if (key && files.length) setLogo(key, files[0]);
+  else addPhotos(files);
+});
+if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.desk').textContent = ' También puedes arrastrarlas aquí o pegarlas con ⌘V.';
+// Pegar una imagen copiada (Ctrl+V) la añade como foto; el texto se pega como siempre.
+addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (!files.length) return;
+  e.preventDefault();
+  addPhotos(files);
 });
 
 // ---------- Arranque ----------
