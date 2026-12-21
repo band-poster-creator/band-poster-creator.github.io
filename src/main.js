@@ -268,14 +268,22 @@ function offerUndo(text) {
   $('status').textContent = '';
   $('undo').firstChild.textContent = text + ' ';
   $('undo').hidden = false;
+  waitUndo();
+}
+// Se va solo a los 8 s, pero no mientras el ratón o el foco están encima.
+const UNDO_MS = 8000;
+const holdingUndo = () => $('undo').matches(':hover, :focus-within');
+function waitUndo() {
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(hideUndo, 6000);
+  undoTimer = setTimeout(() => (holdingUndo() ? null : hideUndo()), UNDO_MS);
 }
 function hideUndo() {
   clearTimeout(undoTimer);
   $('undo').hidden = true;
 }
 $('undo').querySelector('button').onclick = () => undo();
+$('undo').addEventListener('pointerleave', () => !$('undo').hidden && waitUndo());
+$('undo').addEventListener('focusout', (e) => !$('undo').hidden && !$('undo').contains(e.relatedTarget) && waitUndo());
 
 addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;

@@ -36,7 +36,7 @@ await p.keyboard.press('Control+Z'); await ready(p);
 // Deshacer otra cosa no toca lo escrito después.
 await p.click('#members .remove');
 await p.fill('[name=venue]', 'Otra sala');
-// Con Ctrl+Z fuera de los campos: el aviso dura 6 s y en GitHub puede irse antes.
+// Con Ctrl+Z fuera de los campos: el aviso dura 8 s y en GitHub puede irse antes.
 await p.click('#s2'); await p.keyboard.press('Control+Z'); await ready(p);
 ok('deshacer quitar una foto no borra lo escrito después', (await vals()).includes('Otra sala') && await p.evaluate(() => document.querySelectorAll('#members li').length === 1));
 

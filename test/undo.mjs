@@ -50,3 +50,15 @@ for (const w of [390, 320]) {
   await m.tap('#undo button'); ok(`${w}px: deshacer con el dedo`, await m.locator('#members li').count() === 2);
 }
 await b2.close();
+
+// El aviso se va a los 8 s, pero no mientras el ratón está encima.
+const b3 = await launch();
+const t = watch(await (await b3.newContext({ viewport: { width: 1280, height: 860 } })).newPage());
+await t.clock.install(); await open(t, url);
+await t.setInputFiles('#photoInput', ['astro.png', 'astro.png']); await ready(t);
+await t.click('#members .remove');
+const seen = () => t.isVisible('#undo');
+await t.clock.runFor(5000); ok('aviso de deshacer: sigue a los 5 s', await seen());
+await t.hover('#undo button'); await t.clock.runFor(10000); ok('con el ratón encima no se va', await seen());
+await t.mouse.move(5, 5); await t.clock.runFor(9000); ok('al apartar el ratón se va en 8 s', !(await seen()));
+await b3.close();
