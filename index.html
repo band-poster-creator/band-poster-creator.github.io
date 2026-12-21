@@ -24,7 +24,7 @@
   <form id="form" autocomplete="off" aria-label="Datos del concierto" data-i18n-aria="form.label">
 
     <section aria-labelledby="s1">
-      <div class="head"><h2 id="s1" data-i18n="form.gig">Concierto</h2><button id="newGig" type="button" class="x" data-i18n="form.newGig" data-i18n-title="form.newGigTitle" title="Vacía fecha, hora, sala, localización, algo más y logo de la sala" hidden>Nuevo concierto</button></div>
+      <div class="head"><h2 id="s1" data-i18n="form.gig">Concierto</h2><button id="newGig" type="button" class="x" data-i18n="form.newGig" data-i18n-title="form.newGigTitle" title="Vacía fecha, hora, sala, localización, algo más, QR y logo de la sala" hidden>Nuevo concierto</button></div>
       <label><span data-i18n="form.band">Banda</span> <input name="band" maxlength="60" placeholder="Nombre de la banda" data-i18n-placeholder="form.bandPh"></label>
       <div class="pair">
         <div class="field"><span id="dateLabel" data-i18n="form.date">Fecha</span><button id="dateButton" type="button" aria-labelledby="dateLabel dateButton" aria-expanded="false" aria-controls="datePanel"></button></div>
@@ -35,6 +35,7 @@
       <label><span data-i18n="form.venue">Sala</span> <input name="venue" maxlength="50" placeholder="Nombre del sitio" data-i18n-placeholder="form.venuePh"></label>
       <label><span data-i18n="form.place">Localización</span> <input name="place" maxlength="70" placeholder="Calle y ciudad" data-i18n-placeholder="form.placePh"></label>
       <label><span data-i18n="form.extra">Algo más</span> <input name="extra" maxlength="60" placeholder="Opcional: precio, teloneros" data-i18n-placeholder="form.extraPh"></label>
+      <label><span data-i18n="form.qr">Enlace para el QR</span> <input name="qr" maxlength="300" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="Opcional: web de entradas" data-i18n-placeholder="form.qrPh"></label>
     </section>
 
     <section aria-labelledby="s2">

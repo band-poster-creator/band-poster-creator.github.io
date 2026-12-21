@@ -1,3 +1,4 @@
+import { venueMark } from './qr.js';
 import '@fontsource/anton/400.css';
 import '@fontsource/permanent-marker/400.css';
 import '@fontsource/special-elite/400.css';
@@ -52,7 +53,7 @@ function posterInput(seed = state.seeds[state.pos], format = state.format) {
     palette: state.palettes[state.style], moves: state.moves[moveKey(seed, format)],
     data: {
       band: state.bandLogo && !state.showName ? '' : v.band || '', bandLogo: state.bandLogo, time: v.time || '', hour: v.time ? t('poster.hour', { time: v.time }) : '', live: t('poster.live'), date: parseDate(v.date, dateNames()), venue: v.venue || '',
-      place: v.place || '', extra: v.extra || '', logo: state.logo?.canvas || null,
+      place: v.place || '', extra: v.extra || '', logo: venueMark(state.logo?.canvas || null, f.qr),
     },
   };
 }
@@ -690,7 +691,7 @@ const when = setupWhen({
 });
 
 // Para el siguiente concierto: se vacía lo del sitio y la fecha; banda y fotos se quedan.
-const GIG = ['date', 'time', 'venue', 'place', 'extra'];
+const GIG = ['date', 'time', 'venue', 'place', 'extra', 'qr'];
 function setGig(fields, logo) {
   state.fields = { ...fields };
   for (const k of GIG) if (form.elements[k]) form.elements[k].value = fields[k] || '';
