@@ -455,7 +455,7 @@ async function addPhotos(files) {
       status();
     } catch (e) {
       console.error(e);
-      status(t('status.badPhoto', { name: file.name }));
+      status(t(/\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type) ? 'status.heic' : 'status.badPhoto', { name: file.name }));
     }
   }
   renderMembers();

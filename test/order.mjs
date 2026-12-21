@@ -43,6 +43,15 @@ await p.keyboard.press('Control+z'); await ready(p);
 ok('Ctrl+Z deshace «Delante»', diff(f1, await pix(p)) > .05 && await off(p, 'back'));
 await p.keyboard.press('Control+Shift+z'); await ready(p);
 ok('Ctrl+Mayús+Z lo rehace', diff(f1, await pix(p)) < .01);
+// Atajos de teclado: Av Pág / Re Pág y + / −.
+const fh = async () => (await p.locator('.frame').boundingBox()).height;
+await p.keyboard.press('PageDown'); await ready(p);
+ok('Av Pág la pone detrás', await off(p, 'back') && !(await off(p, 'front')));
+await p.keyboard.press('PageUp'); await ready(p);
+ok('Re Pág la vuelve a poner delante', await off(p, 'front') && diff(f1, await pix(p)) < .01);
+const h0 = await fh(); await p.keyboard.press('+'); await ready(p); const h1 = await fh();
+await p.keyboard.press('-'); await ready(p);
+ok(`+ agranda (×${(h1 / h0).toFixed(2)}) y − lo deja como estaba`, h1 > h0 * 1.03 && Math.abs(await fh() - h0) < 1.5);
 // Mover a alguien no le quita su capa.
 await p.keyboard.press('ArrowLeft'); await ready(p);
 ok('mover no cambia quién va delante', await off(p, 'front'));

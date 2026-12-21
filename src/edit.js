@@ -190,6 +190,14 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
     const step = e.shiftKey ? 40 : 10;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (e.key === 'Escape') return picking ? actions.cancel() : select(null);
+    // Atajos de la barra: pulsan su botón, así respetan si está oculto o desactivado.
+    const key = { '+': 'bigger', '=': 'bigger', '-': 'smaller', PageUp: 'front', PageDown: 'back' }[e.key];
+    if (key && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const b = toolbar.querySelector(`[data-do=${key}]`);
+      if (b.hidden || b.disabled) return;
+      e.preventDefault();
+      return b.click();
+    }
     if (!move) return;
     e.preventDefault();
     commit({ ...none(), dx: move[0], dy: move[1] });

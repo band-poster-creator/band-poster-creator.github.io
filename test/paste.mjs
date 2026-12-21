@@ -16,6 +16,10 @@ ok('pegar una imagen la añade como foto', await until(async () => (await p.$$('
 await p.evaluate(`document.querySelector('#logo').dispatchEvent(new DragEvent('drop', { dataTransfer: ${file(logo, 'sala.png')}, bubbles: true, cancelable: true }))`);
 ok('soltar en «De la sala» pone el logo', await until(async () => !(await p.isHidden('#logoRemove'))) && (await p.$$('#members li')).length === 1);
 await ready(p);
+// Una foto HEIC que el navegador no abre: aviso que explica qué hacer.
+const n0 = (await p.$$('#members li')).length;
+await p.setInputFiles('#photoInput', { name: 'IMG_0042.HEIC', mimeType: 'image/heic', buffer: Buffer.from('no es una imagen') });
+ok('HEIC: aviso con qué hacer y sin añadir a nadie', await until(async () => /HEIC.*IMG_0042\.HEIC/.test(await p.textContent('#status'))) && (await p.$$('#members li')).length === n0);
 const m = watch(await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage());
 await open(m, url); await m.tap('[data-go=form]');
 ok('en el móvil no sale la pista', !(await m.isVisible('.desk')));
