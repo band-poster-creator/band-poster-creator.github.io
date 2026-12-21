@@ -793,3 +793,21 @@ takeShared().then((files) => {
   show('form');
   addPhotos(files);
 }).catch(console.error);
+
+// ---------- Ver en grande ----------
+// El póster a pantalla completa, a doble resolución de la pantalla: se puede ampliar con los dedos.
+$('zoom').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('zoom').onclick = async () => {
+  const big = $('big'), view = big.querySelector('.view');
+  const px = Math.min(FORMATS[state.format].px[0], Math.round(Math.max(innerWidth, innerHeight * 0.7) * (devicePixelRatio || 1) * 1.5));
+  big.classList.remove('full');
+  view.replaceChildren();
+  big.showModal();
+  const { canvas } = await renderPoster({ ...posterInput(), width: px });
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', t('zoom.label'));
+  canvas.onclick = () => big.classList.toggle('full');
+  if (big.open) view.replaceChildren(canvas);
+};
+$('bigClose').onclick = () => $('big').close();
+$('big').addEventListener('close', () => $('big').querySelector('.view').replaceChildren());

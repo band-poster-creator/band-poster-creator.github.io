@@ -91,9 +91,15 @@
       <button id="prev" type="button" aria-label="Variaciones anteriores" data-i18n-aria="studio.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div id="strip" role="group" aria-label="Variaciones" data-i18n-aria="studio.strip"></div>
       <button id="next" type="button" aria-label="Más variaciones" data-i18n-aria="studio.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="zoom" type="button" class="round" aria-label="Ver en grande" title="Ver en grande" data-i18n-aria="zoom.open" data-i18n-title="zoom.open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg></button>
     </div>
   </div>
   </main>
+
+  <dialog id="big" aria-label="Póster en grande" data-i18n-aria="zoom.label">
+    <button type="button" class="round" id="bigClose" aria-label="Cerrar" title="Cerrar" data-i18n-aria="zoom.close" data-i18n-title="zoom.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="view"></div>
+  </dialog>
 
   <section class="dock" aria-label="Vista y descarga" data-i18n-aria="dock.label">
     <div class="seg tabs" role="group" aria-label="Vista" data-i18n-aria="dock.view">

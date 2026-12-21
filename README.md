@@ -17,6 +17,7 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 - El logo de la banda ocupa el sitio del título. Si es solo un símbolo, marca "Poner también el nombre".
 - «Enlace para el QR» (por ejemplo, la web de entradas) pone un código QR en el hueco del logo de la sala; si también hay logo, va encima. Las pruebas leen el QR de lo descargado con un lector de verdad.
 - «Nuevo concierto», junto al título, vacía fecha, hora, sala, localización, «Algo más», el QR y el logo de la sala, y deja la banda y las fotos. Se puede deshacer.
+- «Ver en grande», al final de la fila de variaciones, abre el póster a pantalla completa para revisarlo; al tocarlo se amplía al doble.
 - En el póster, arrastra a cualquiera para moverlo; con dos dedos, se agranda y se gira. Los retoques son de esa variación.
 - Al seleccionar a alguien en un grupo, «Delante» y «Detrás» lo ponen por encima o por debajo de los demás. En los mosaicos, donde cada cual va en su casilla, se ofrece «Cambiar de sitio» con otra persona.
 - Deshacer: tras quitar a alguien o cambiarlo de sitio sale un botón «Deshacer». Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen también los retoques del póster.
