@@ -88,7 +88,9 @@ export function groupLayout(rng, figs, [y0, y1]) {
       const z = p.fig.zoom * grow * rng.f(0.94, 1.04);
       const h = p.h * z, w = p.w * z;
       const half = Math.min(w / 2, W / 2);
-      const cx = Math.min(W - half * 0.85, Math.max(half * 0.85, p.cx + rng.f(-12, 12)));
+      // Una persona recortada puede salirse un poco; una foto entera, con su marco, no.
+      const edge = p.fig.cut ? half * 0.85 : Math.min(half + 30, W / 2);
+      const cx = Math.min(W - edge, Math.max(edge, p.cx + rng.f(-12, 12)));
       const gap = y1 - p.bottom;
       const long = p.fig.cut && gap > 1 ? extend(p.fig.src, gap / h) : null;
       if (long) {
