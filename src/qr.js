@@ -21,6 +21,9 @@ function code(text) {
   return c;
 }
 
+// «entradas.com/x» sin https:// se queda en texto y muchos móviles no lo abren como web.
+export const asLink = (text) => (/^([\p{L}\d-]+\.)+\p{L}[\p{L}\d-]*(:\d+)?([/?#]\S*)?$/u.test(text) ? `https://${text}` : text);
+
 let last = { logo: null, text: '', mark: null };
 // Devuelve lo que los estilos dibujan como logo de la sala.
 export function venueMark(logo, text) {
@@ -29,7 +32,7 @@ export function venueMark(logo, text) {
   if (last.logo === logo && last.text === text) return last.mark;
   let mark;
   try {
-    const q = code(text);
+    const q = code(asLink(text));
     if (!logo) mark = q;
     else {
       // El logo encima y el QR debajo: el hueco es bajo y ancho, y así el QR no encoge tanto.

@@ -51,6 +51,10 @@ for (const f of ['Post', 'A3']) {
 const LONG = 'https://www.entradas-ejemplo.com/es/eventos/musica/conciertos/senorita-trueno-gira-2027/madrid-sala-el-sol?utm_source=cartel&utm_medium=qr&sesion=1';
 await p.fill('[name=qr]', LONG); await p.click('#style >> text="Minimal"'); await p.click('#format >> text="Story"'); await ready(p);
 ok(`enlace largo (${LONG.length}) en la story de Minimal con logo`, (await read()) === LONG);
+await p.fill('[name=qr]', 'entradas.example.com/los-perros'); await ready(p);
+ok('sin https:// se lo añade, para que el móvil lo abra como web', (await read()) === 'https://entradas.example.com/los-perros');
+await p.fill('[name=qr]', '12.50'); await ready(p);
+ok('lo que no es una web se queda tal cual', (await read()) === '12.50');
 await p.click('#newGig'); await ready(p);
 ok('«Nuevo concierto» vacía el enlace', (await p.inputValue('[name=qr]')) === '' && !(await read()));
 await p.click('#lang');
