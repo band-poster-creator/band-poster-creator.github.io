@@ -3,7 +3,7 @@
 //   npm test -- order undo            solo esas pruebas
 //   npm test -- --url https://…/      contra una web ya publicada (sin la prueba de PWA)
 //   npm run perf                      mide la velocidad con el procesador 4 veces más lento
-//   npm test -- safari                en WebKit (Safari/iPhone); necesita npx playwright install --with-deps webkit
+//   npm test -- browsers              en Safari (WebKit) y Firefox; necesita npx playwright install --with-deps webkit firefox
 // Las capturas y descargas de las pruebas quedan en test/out.
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -21,7 +21,7 @@ const at = args.indexOf('--url');
 const remote = at >= 0 ? args.splice(at, 2)[1] : null;
 const ALL = ['undo', 'order', 'final', 'edit', 'when', 'dl', 'sample', 'gig', 'qr', 'paste', 'zoom', 'lang', 'retry', 'axe', 'pwa'];
 const wanted = args.length ? args : ALL;
-for (const name of wanted) if (![...ALL, 'perf', 'safari'].includes(name)) throw new Error(`No existe la prueba ${name}`);
+for (const name of wanted) if (![...ALL, 'perf', 'browsers'].includes(name)) throw new Error(`No existe la prueba ${name}`);
 
 fs.mkdirSync(out, { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'fixtures'))) fs.copyFileSync(path.join(here, 'fixtures', f), path.join(out, f));
