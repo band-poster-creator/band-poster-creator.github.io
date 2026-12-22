@@ -20,6 +20,7 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 - «Ver en grande», al final de la fila de variaciones, abre el póster a pantalla completa para revisarlo; al tocarlo se amplía al doble.
 - En el póster, arrastra a cualquiera para moverlo; con dos dedos, se agranda y se gira. Los retoques son de esa variación.
 - Al seleccionar a alguien en un grupo, «Delante» y «Detrás» lo ponen por encima o por debajo de los demás. En los mosaicos, donde cada cual va en su casilla, se ofrece «Cambiar de sitio» con otra persona.
+- «Dar la vuelta» pone a la persona seleccionada en espejo, para que mire hacia el grupo (tecla M en el ordenador).
 - Deshacer: tras quitar a alguien o cambiarlo de sitio sale un botón «Deshacer». Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen también los retoques del póster.
 - Estilos: grunge, pop, punk, psicodelia, synthwave, minimal y metal, cada uno con sus paletas.
 - En el ordenador, las fotos se pueden arrastrar o pegar con Ctrl+V, y un logo se puede soltar en su casilla.

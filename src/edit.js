@@ -82,6 +82,7 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
     setMove(selected, {
       ...old, dx: old.dx + d.dx, dy: old.dy + d.dy,
       turn: old.turn + d.turn, grow: clamp(old.grow * d.grow, 0.3, 3),
+      flip: !!old.flip !== !!d.flip,
     });
   }
 
@@ -176,6 +177,7 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
     bigger: () => commit({ ...none(), grow: 1.1 }),
     left: () => commit({ ...none(), turn: -0.06 }),
     right: () => commit({ ...none(), turn: 0.06 }),
+    flip: () => commit({ ...none(), flip: true }),
     reset: () => setMove(selected, null),
     front: () => setMove(selected, { ...none(), ...getMove(selected), layer: Math.max(...shot.people.map((p) => p.layer || 0)) + 1 }),
     back: () => setMove(selected, { ...none(), ...getMove(selected), layer: Math.min(...shot.people.map((p) => p.layer || 0)) - 1 }),
@@ -191,7 +193,7 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (e.key === 'Escape') return picking ? actions.cancel() : select(null);
     // Atajos de la barra: pulsan su botón, así respetan si está oculto o desactivado.
-    const key = { '+': 'bigger', '=': 'bigger', '-': 'smaller', PageUp: 'front', PageDown: 'back' }[e.key];
+    const key = { '+': 'bigger', '=': 'bigger', '-': 'smaller', PageUp: 'front', PageDown: 'back', m: 'flip', M: 'flip' }[e.key];
     if (key && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const b = toolbar.querySelector(`[data-do=${key}]`);
       if (b.hidden || b.disabled) return;

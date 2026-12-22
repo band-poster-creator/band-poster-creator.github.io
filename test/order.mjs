@@ -52,10 +52,26 @@ ok('Re Pág la vuelve a poner delante', await off(p, 'front') && diff(f1, await 
 const h0 = await fh(); await p.keyboard.press('+'); await ready(p); const h1 = await fh();
 await p.keyboard.press('-'); await ready(p);
 ok(`+ agranda (×${(h1 / h0).toFixed(2)}) y − lo deja como estaba`, h1 > h0 * 1.03 && Math.abs(await fh() - h0) < 1.5);
+// Espejo: botón y tecla M; dos veces lo deja igual; Ctrl+Z lo deshace; se guarda.
+const m0 = await pix(p);
+await p.click('[data-do=flip]'); await ready(p);
+const m1 = await pix(p);
+ok('«Dar la vuelta» cambia el póster', diff(m0, m1) > .01);
+ok('el espejo se guarda', await until(async () => Object.values((await session(p))?.moves || {}).flatMap((m) => Object.values(m)).some((m) => m.flip)));
+// Los retoques seguidos (menos de 1,2 s) de la misma persona son un solo paso de deshacer.
+await p.waitForTimeout(1300);
+await p.keyboard.press('m'); await ready(p);
+ok('M otra vez lo deja como estaba', diff(m0, await pix(p)) < .01);
+await p.keyboard.press('Control+z'); await ready(p);
+ok('Ctrl+Z vuelve al espejo', diff(m1, await pix(p)) < .01);
+await p.keyboard.press('Control+z'); await ready(p);
+ok('otro Ctrl+Z lo quita', diff(m0, await pix(p)) < .01);
 // Mover a alguien no le quita su capa.
 await p.keyboard.press('ArrowLeft'); await ready(p);
 ok('mover no cambia quién va delante', await off(p, 'front'));
 await until(async () => (await layers(p)).some((l) => l > 0));
+// Lo último se guarda a los 400 ms; recargar antes lo perdería (el navegador corta el guardado).
+await p.waitForTimeout(700);
 const keep = await pix(p);
 await p.reload(); await ready(p);
 ok('recargar conserva quién va delante', diff(keep, await pix(p)) < .01);

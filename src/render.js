@@ -20,7 +20,20 @@ export const STYLES = {
   metal: { label: 'Metal', draw: metal },
 };
 
-// moves: retoques a mano por persona, { [id]: { dx, dy, turn, grow } }.
+// moves: retoques a mano por persona, { [id]: { dx, dy, turn, grow, flip } }.
+// La copia en espejo se guarda para no rehacerla en cada dibujo.
+const mirrors = new WeakMap();
+function mirrored(src) {
+  if (!mirrors.has(src)) {
+    const c = makeCanvas(src.width, src.height);
+    const x = c.getContext('2d');
+    x.translate(src.width, 0);
+    x.scale(-1, 1);
+    x.drawImage(src, 0, 0);
+    mirrors.set(src, c);
+  }
+  return mirrors.get(src);
+}
 // palette: índice de paleta; sin él, la elige la variación.
 export async function renderPoster({ style, format, seed, figs, data, width, moves = {}, palette }) {
   const { draw } = STYLES[style];
@@ -34,7 +47,7 @@ export async function renderPoster({ style, format, seed, figs, data, width, mov
   ctx.scale(scale, scale);
   ctx.imageSmoothingQuality = 'high';
   const rng = makeRng(`${style}-${seed}`);
-  const people = figs.map((f) => ({ ...f, ...moves[f.id] }));
+  const people = figs.map((f) => ({ ...f, ...moves[f.id], ...(moves[f.id]?.flip && { src: mirrored(f.src) }) }));
   // Sin sala, lo siguiente que haya ocupa su sitio, en grande.
   const lines = [data.venue, data.place, data.extra].filter(Boolean);
   const [venue = '', place = '', extra = ''] = data.venue ? [data.venue, data.place, data.extra] : lines;
