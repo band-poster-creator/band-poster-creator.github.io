@@ -32,7 +32,8 @@ let statusTimer;
 const status = (text = '', { keep = false } = {}) => {
   $('status').textContent = text;
   clearTimeout(statusTimer);
-  if (!keep) statusTimer = setTimeout(() => { $('status').textContent = ''; }, 4000);
+  // Unos 4 s, o más si el texto es largo: da tiempo a leerlo.
+  if (!keep) statusTimer = setTimeout(() => { $('status').textContent = ''; }, Math.max(4000, text.length * 70));
 };
 
 // ---------- Póster ----------
@@ -600,6 +601,8 @@ async function makePng() {
   return png;
 }
 
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 function saveFile(blob, name) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   a.click();
@@ -627,7 +630,8 @@ async function exporting(text, work) {
 $('download').onclick = () => exporting(t('status.makingPng'), async () => {
   const { blob, name } = await makePng();
   saveFile(blob, name);
-  status(t('status.pngDone'));
+  // En el iPhone lo descargado va a Archivos; a Fotos se llega compartiendo.
+  status(t(iOS && !$('share').hidden ? 'status.pngFiles' : 'status.pngDone'));
 });
 
 const exports = {

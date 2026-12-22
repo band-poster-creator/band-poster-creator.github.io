@@ -24,4 +24,13 @@ const fin = avisos.findIndex(([, t]) => t === 'PNG descargado.'), durante = avis
 ok(`aviso fijo mientras se crea (${avisos.at(fin)?.[0]} ms): ${avisos.map(([ms, t]) => `${ms}:${t || '∅'}`).join(' ')}`, fin > 0 && avisos[fin][0] > 4000 && durante.every(([, t, busy]) => t.startsWith('Creando') && busy));
 ok('el círculo se va al acabar', await until(async () => !(await p.evaluate(() => document.querySelector('#download').classList.contains('busy')))));
 const m = watch(await (await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true })).newPage()); await open(m, process.argv[2]); await m.tap('#more'); const r = await m.locator('#menu').boundingBox(); ok('menú cabe en móvil pequeño', r.x >= 0 && r.x + r.width <= 320 && r.y >= 0 && r.y + r.height <= 568); await m.screenshot({ path: 'menu-m.png' });
+// iPhone con Compartir: el aviso explica cómo llevarlo a Fotos.
+const ip = watch(await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true,
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' })).newPage());
+await ip.addInitScript(() => { navigator.canShare = () => true; navigator.share = async () => {}; });
+await open(ip, process.argv[2]); await ip.tap('[data-go=poster]');
+await Promise.all([ip.waitForEvent('download', { timeout: 120000 }), ip.tap('#download')]);
+ok('iPhone: tras descargar, explica cómo pasarlo a Fotos', await until(async () => /Fotos/.test(await ip.textContent('#status')), 20000));
+await ip.waitForTimeout(5000);
+ok('y el aviso sigue a los 5 s, para que dé tiempo a leerlo', /Fotos/.test(await ip.textContent('#status')));
 await b.close();
