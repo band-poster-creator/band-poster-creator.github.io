@@ -23,6 +23,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get install -y --no-install-recommends ghostscript
       - run: npm test
+      # Safari/iPhone: aparte, para que un fallo solo de WebKit se vea por separado.
+      - run: npx playwright install --with-deps webkit
+        if: ${{ !cancelled() }}
+      - run: npm test -- safari
+        if: ${{ !cancelled() }}
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
