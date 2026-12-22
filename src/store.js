@@ -22,4 +22,13 @@ async function run(mode, fn) {
 }
 
 export const load = (key) => run('readonly', (s) => s.get(key));
+
+// Safari en privado (y el WebKit de las pruebas) no guarda Blobs en IndexedDB: van como bytes.
+const packed = new WeakMap();
+export async function pack(blob) {
+  if (!blob) return null;
+  if (!packed.has(blob)) packed.set(blob, { bytes: await blob.arrayBuffer(), type: blob.type });
+  return packed.get(blob);
+}
+export const unpack = (v) => (!v || v instanceof Blob ? v || null : new Blob([v.bytes], { type: v.type }));
 export const save = (key, value) => run('readwrite', (s) => s.put(value, key));

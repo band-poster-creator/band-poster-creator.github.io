@@ -8,8 +8,13 @@ const url = process.argv[2];
 const b = await webkit.launch();
 const errors = [];
 const watchAll = (p) => {
-  p.on('pageerror', (e) => errors.push(e.message));
-  p.on('console', (m) => m.type() === 'error' && !/staticimgly/.test(m.text()) && errors.push(m.text().slice(0, 300)));
+  p.on('pageerror', (e) => errors.push(`${e.name}: ${e.message} ${(e.stack || '').split('\n')[1] || ''}`));
+  // WebKit da «null» como texto de algunos errores: se saca el detalle del propio objeto.
+  p.on('console', async (m) => {
+    if (m.type() !== 'error' || /staticimgly/.test(m.text())) return;
+    const detail = await Promise.all(m.args().map((a) => a.evaluate((v) => (v && (v.name || v.message) ? `${v.name}: ${v.message}` : String(v))).catch(() => '?')));
+    errors.push(`${detail.join(' ') || m.text()} @ ${m.location().url?.split('/').pop()}:${m.location().lineNumber}`.slice(0, 300));
+  });
   return p;
 };
 
@@ -42,6 +47,8 @@ ok(`iPhone: descarga un PNG (${png.suggestedFilename()})`, head === '89504e470d0
 await p.tap('#more');
 const [pdf] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), p.tap('[data-get=pdf]')]);
 ok('iPhone: descarga el PDF', fs.readFileSync(await pdf.path()).subarray(0, 5).toString() === '%PDF-');
+const status = await p.textContent('#status');
+if (status) console.log('   aviso antes de recargar:', status);
 await p.reload(); await ready(p);
 ok('iPhone: al recargar sigue todo', await until(async () => (await p.$$('#members li')).length === 1) && (await p.inputValue('[name=band]')) === 'Señorita Trueno');
 

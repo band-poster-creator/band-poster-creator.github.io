@@ -13,7 +13,7 @@ import './style.css';
 import { renderPoster, STYLES } from './render.js';
 import { FORMATS } from './layout.js';
 import { parseDate } from './lib/text.js';
-import { load, save } from './store.js';
+import { load, save, pack, unpack } from './store.js';
 import { setupInstall, setupWorker, takeShared } from './pwa.js';
 import { setupWhen } from './when.js';
 import { setupEditor } from './edit.js';
@@ -211,8 +211,8 @@ async function persist() {
   try {
     await save('session', {
       style: state.style, format: state.format, seeds, moves, palettes: state.palettes, pos: state.pos % PAGE, fields: state.fields,
-      logo: state.logo?.blob || null, bandLogo: state.bandLogo?.blob || null, showName: state.showName,
-      members: state.members.map(({ id, zoom, useCut, photoBlob, cutBlob }) => ({ id, zoom, useCut, photoBlob, cutBlob })),
+      logo: await pack(state.logo?.blob), bandLogo: await pack(state.bandLogo?.blob), showName: state.showName,
+      members: await Promise.all(state.members.map(async ({ id, zoom, useCut, photoBlob, cutBlob }) => ({ id, zoom, useCut, photoBlob: await pack(photoBlob), cutBlob: await pack(cutBlob) }))),
     });
   } catch (e) {
     console.error(e);
@@ -753,8 +753,9 @@ try {
     when.setDate(s.fields.date || '');
     when.setTime(s.fields.time || '');
     state.showName = !!s.showName;
-    for (const key of Object.keys(LOGOS)) if (s[key]) state[key] = await readLogo(key, s[key]);
-    for (const m of s.members) {
+    for (const key of Object.keys(LOGOS)) if (s[key]) state[key] = await readLogo(key, unpack(s[key]));
+    for (const saved of s.members) {
+      const m = { ...saved, photoBlob: unpack(saved.photoBlob), cutBlob: unpack(saved.cutBlob) };
       const full = { ...m, photo: await toCanvas(m.photoBlob), cut: m.cutBlob ? await toCanvas(m.cutBlob) : null };
       state.members.push(full);
       if (!full.cut) enqueueCut(full);
