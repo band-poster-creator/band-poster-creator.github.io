@@ -223,18 +223,47 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     });
     left += s + 28;
   }
+  // Con sala, la hora va a su lado: una fila menos y más sitio para lo demás.
+  const beside = !!(info.hour && info.venue) && (() => {
+    // Solo si la sala cabe casi a su tamaño con la hora al lado.
+    const vs = ih * 0.36 * 0.74 * 0.8;
+    ctx.font = `${vs}px Anton`;
+    const vw = ctx.measureText(info.venue.toUpperCase()).width + 30;
+    ctx.font = `${vs * 0.74}px "Archivo Black"`;
+    return vw + ctx.measureText(info.hour).width + 26 + 18 <= right - left - 30;
+  })();
   const rows = [
-    info.hour && [info.hour, '"Archivo Black"', 0.26, PAPER, INK],
-    info.venue && [info.venue.toUpperCase(), 'Anton', 0.36, '#ffffff', INK],
+    info.hour && !beside && [info.hour, '"Archivo Black"', 0.26, PAPER, INK],
+    info.venue && [info.venue.toUpperCase(), 'Anton', 0.36, '#ffffff', INK, beside && info.hour],
     ...smallLines(ctx, info, TYPE, right - left - 30, ih * 0.14, '  /  ').map((text) => [text, TYPE, 0.19, p.accent, INK]),
   ].filter(Boolean);
   for (const row of rows) row[2] *= z.boost;
   const { k: squeeze, total } = fitRows(rows.map((row) => row[2]), 0.04);
   let y = cy - (total * ih) / 2;
-  for (const [text, font, k, back, front] of rows) {
+  for (const [text, font, k, back, front, hour] of rows) {
     const h = ih * k * squeeze;
+    let room = right - left - 30;
+    if (hour) {
+      // La hora, más baja que la sala y a su derecha; la sala se ajusta a lo que queda.
+      const hh = h * 0.74;
+      const hs = fitSize(ctx, hour, '"Archivo Black"', room * 0.42, hh * 0.74);
+      ctx.font = `${hs}px "Archivo Black"`;
+      const hw = ctx.measureText(hour).width + 26;
+      room -= hw + 18;
+      ctx.font = `100px ${font}`;
+      const vs = fitSize(ctx, text, font, room, h * 0.74);
+      ctx.font = `${vs}px ${font}`;
+      const vw = ctx.measureText(text).width + 30;
+      at(ctx, left + vw + 18 + hw / 2, y + h / 2, n.f(-0.04, 0.04), () => {
+        scrap(n, hw, hh, PAPER, 0.05);
+        ctx.font = `${hs}px "Archivo Black"`;
+        ctx.fillStyle = INK;
+        ctx.textAlign = 'center';
+        midText(ctx, hour, 0, 0);
+      });
+    }
     ctx.font = `100px ${font}`;
-    const size = fitSize(ctx, text, font, right - left - 30, h * 0.74);
+    const size = fitSize(ctx, text, font, room, h * 0.74);
     ctx.font = `${size}px ${font}`;
     const w = ctx.measureText(text).width + 30;
     at(ctx, left + w / 2, y + h / 2, n.f(-0.022, 0.022), () => {
