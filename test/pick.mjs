@@ -9,6 +9,7 @@ await open(p, url);
 await p.setInputFiles('#photoInput', files);
 await p.waitForFunction(() => document.querySelectorAll('#members .check, #members .bad').length === 3, null, { timeout: 150000 }); await ready(p);
 await p.click('#members li:nth-child(2) .pic');
+await p.waitForSelector('.frame', { state: 'visible', timeout: 5000 }).catch(() => {});
 ok('ordenador: la persona 2 queda seleccionada en el póster', await p.isVisible('.frame') && await p.isVisible('#tools'));
 ok('su fila queda marcada', await p.$eval('#members li:nth-child(2)', (li) => li.classList.contains('on')));
 ok('el foco pasa a la barra de retoques', await p.evaluate(() => !!document.activeElement?.closest('#tools')));
