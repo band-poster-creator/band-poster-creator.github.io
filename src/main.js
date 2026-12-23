@@ -307,8 +307,13 @@ function memberRow(m, i) {
   li.dataset.id = m.id;
   const n = i + 1;
 
-  const pic = document.createElement('div');
+  // Tocar la foto la selecciona en el póster: así se llega también a quien quedó tapado.
+  const pic = document.createElement('button');
+  pic.type = 'button';
   pic.className = 'pic';
+  pic.setAttribute('aria-label', t('member.pick', { n }));
+  pic.title = t('member.pick', { n });
+  pic.onclick = () => { show('poster'); requestAnimationFrame(() => editor.pick(m.id)); };
   const thumb = document.createElement('img');
   thumb.className = 'thumb';
   thumb.alt = t('member.photo', { n });

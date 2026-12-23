@@ -214,5 +214,10 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
       place();
     },
     clear: () => { if (!gesture) select(null); },
+    // Desde la lista: la selecciona y lleva el foco a la barra, para seguir con el teclado.
+    pick(id) {
+      select(id);
+      [...toolbar.querySelectorAll('button')].find((b) => b.offsetParent && !b.disabled)?.focus({ preventScroll: true });
+    },
   };
 }
