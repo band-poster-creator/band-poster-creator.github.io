@@ -21,6 +21,10 @@ const PALETTES = [
 ];
 
 // Reparte letras sueltas en líneas para que salgan lo más grandes posible.
+// Letras tal como se ven: un emoji compuesto (👨‍🎤, banderas) es un solo recorte.
+const graphemes = new Intl.Segmenter();
+const chars = (s) => Array.from(graphemes.segment(s), (g) => g.segment);
+
 function fitLetters(text, w, h, aspect) {
   const words = text.split(/\s+/).filter(Boolean);
   let best = { size: 0, lines: [] };
@@ -31,7 +35,7 @@ function fitLetters(text, w, h, aspect) {
       if (i <= cuts && mask & (1 << (i - 1))) lines.push(words[i]);
       else lines[lines.length - 1] += ` ${words[i]}`;
     }
-    const size = Math.min(w / (Math.max(...lines.map((l) => l.length)) * aspect), h / (lines.length * 1.1));
+    const size = Math.min(w / (Math.max(...lines.map((l) => chars(l).length)) * aspect), h / (lines.length * 1.1));
     if (size > best.size) best = { size, lines };
   }
   return best;
@@ -118,14 +122,15 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
     let last = -1;
     lines.forEach((line, i) => {
       const y = (y0 + y1) / 2 + (i - (lines.length - 1) / 2) * size * 1.1;
-      [...line].forEach((ch, c) => {
+      const letters = chars(line);
+      letters.forEach((ch, c) => {
         if (ch === ' ') return;
         let look = t.i(0, looks.length - 1);
         if (look === last) look = (look + 1) % looks.length;
         last = look;
         const [back, front] = looks[look];
         const s = size * t.f(0.88, 1.06);
-        at(ctx, cx + (c - (line.length - 1) / 2) * size * aspect, y + t.f(-0.05, 0.05) * size, t.f(-0.13, 0.13), () => {
+        at(ctx, cx + (c - (letters.length - 1) / 2) * size * aspect, y + t.f(-0.05, 0.05) * size, t.f(-0.13, 0.13), () => {
           scrap(t, s * 0.8, s * 1.02, back, 0.07);
           const font = t.pick(LETTERS);
           ctx.font = `${fitSize(ctx, ch, font, s * 0.64, s * 0.86)}px ${font}`;
