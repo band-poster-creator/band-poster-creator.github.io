@@ -55,7 +55,8 @@ export function smallLines(ctx, info, font, w, max, joint) {
   const parts = [info.place, info.extra].filter(Boolean);
   const all = parts.join(joint);
   if (!all) return [];
-  if (fitSize(ctx, all, font, w, max) > max * 0.6) return [all];
+  // Juntos solo si caben casi a su tamaño; si no, cada uno en su línea y más grande.
+  if (fitSize(ctx, all, font, w, max) > max * 0.85) return [all];
   return parts.flatMap((t) => wrapFit(ctx, t, font, w, max).lines);
 }
 

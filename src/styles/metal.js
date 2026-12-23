@@ -154,8 +154,8 @@ export function metal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   stack(ctx, [
     { text: [info.when, info.hour].filter(Boolean).join('  ·  ').toUpperCase(), font: FONT, max: ih * 0.24, color: p.accent, whole: true },
     { text: (info.venue || '').toUpperCase(), font: FONT, max: ih * 0.36, color: p.light },
-    { text: info.place, font: FONT, max: ih * 0.15, color: p.tone },
-    { text: info.extra, font: FONT, max: ih * 0.14, color: p.accent },
+    { text: info.place, font: FONT, max: ih * 0.19, color: p.tone },
+    { text: info.extra, font: FONT, max: ih * 0.17, color: p.accent },
   ], { x: W / 2, y0: i0 + 14, y1: i1, w: right - left, align: 'center', gap: 0.42, boost: z.boost });
 
   ctx.drawImage(grain(rng.sub('grain'), W * q, H * q, 0.2), 0, 0, W, H);

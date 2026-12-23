@@ -93,8 +93,10 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   const f = rng.sub('figs');
   const papers = f.shuffle([PAPER, p.accent, PAPER, p.bg === PAPER || dark ? p.accent : p.bg]);
   const group = z.grid ? [] : groupLayout(f, f.shuffle(figs), z.figs);
+  let groupTop = z.figs[0];
   if (!z.grid) {
     const top = Math.max(z.figs[0], Math.min(z.figs[1], ...group.map((b) => b.y - (b.fig.dy || 0))) - 30);
+    groupTop = top;
     const fh = z.figs[1] - top, mid = (top + z.figs[1]) / 2;
     at(ctx, W / 2 + r.f(-90, 90), mid + fh * 0.08, r.f(-0.16, 0.16), () => scrap(r, r.f(820, 960), fh * 0.8, dark ? PAPER : INK, 0.08));
     at(ctx, W / 2 + r.f(-160, 160), mid + fh * 0.02, r.f(-0.22, 0.22), () => scrap(r, r.f(560, 760), fh * 0.82, p.accent, 0.1));
@@ -103,7 +105,10 @@ export function punk({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   // ---------- Título: nota de rescate ----------
   const drawTitle = () => {
     const t = rng.sub('title');
-    const boxes = titleBoxes(z.title, data.bandLogo, data.band);
+    // Con el título arriba y un grupo bajito, el título baja y crece hasta el grupo: sin hueco vacío.
+    const [t0, t1] = z.title;
+    const room = z.titleTop && !z.grid ? [t0, Math.min(t0 + (t1 - t0) * 1.7, Math.max(t1, groupTop - 20))] : z.title;
+    const boxes = titleBoxes(room, data.bandLogo, data.band);
     if (boxes.logo) drawBandLogo(ctx, data.bandLogo, boxes.logo, t.f(-0.05, 0.05), z.titleTop && !dark ? INK : PAPER, PAPER);
     if (!boxes.text || !data.band) return;
     const { cx, w, y0, y1 } = boxes.text;

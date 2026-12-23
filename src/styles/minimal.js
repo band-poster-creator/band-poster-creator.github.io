@@ -87,21 +87,35 @@ export function minimal({ ctx, H, scale, rng, zones: z, figs, data, palette }) {
   ctx.fillRect(M, i0, W - M * 2, 5);
   let right = W - M;
   if (data.logo) right -= drawVenueLogo(ctx, data.logo, { right, cy: i0 + 5 + (ih - 5) / 2 + 8, maxW: 190, maxH: ih * 0.8, pad: 12 }) + 30;
+  // El día, en grande y en el color de acento, abre la fila de datos.
+  const gap = 34;
+  let x = M;
+  if (data.date) {
+    const day = String(data.date.day);
+    ctx.font = `100px ${BOLD}`;
+    const m = ctx.measureText(day);
+    const asc = m.actualBoundingBoxAscent / 100;
+    const size = Math.min((ih - 22) / asc, ((right - M) * 0.26) / (m.width / 100));
+    ctx.fillStyle = p.accent;
+    ctx.textAlign = 'left';
+    ctx.font = `${size}px ${BOLD}`;
+    ctx.fillText(day, M - size * 0.02, i0 + 16 + asc * size);
+    x = M + (m.width / 100) * size + gap * 0.8;
+  }
   const cols = [
-    [data.date && `${data.date.weekdayName[0].toUpperCase()}${data.date.weekdayName.slice(1)}`, data.date && `${data.date.day} ${data.date.monthName}`, info.hour && info.hour.toLowerCase()],
+    [data.date && `${data.date.weekdayName[0].toUpperCase()}${data.date.weekdayName.slice(1)}`, data.date && data.date.monthName[0].toUpperCase() + data.date.monthName.slice(1), info.hour && info.hour.toLowerCase()],
     [info.venue, info.place, info.extra],
   ].map((c) => c.filter(Boolean)).filter((c) => c.length);
-  const gap = 34;
-  const colW = cols.length === 2 ? [(right - M - gap) * 0.4, (right - M - gap) * 0.6] : [right - M];
+  const room = right - x - (cols.length - 1) * gap;
+  const colW = cols.length === 2 ? [room * 0.36, room * 0.64] : [room];
   // Cuerpos pensados para tres líneas: con menos datos la zona es más baja, no la letra.
   const unit = ih * Math.min(1.6, 0.17 / i);
-  let x = M;
   cols.forEach((texts, c) => {
     const dates = cols.length > 1 ? c === 0 : !!(data.date || data.time);
     const rows = texts.flatMap((text, k) => {
       const bold = k === 0 || dates;
       const font = bold ? BOLD : TEXT;
-      const { lines, size } = wrapFit(ctx, text, font, colW[c], unit * (bold ? 0.23 : 0.18) * z.boost); // un dato suelto, más grande
+      const { lines, size } = wrapFit(ctx, text, font, colW[c], unit * (bold ? 0.27 : 0.21) * z.boost); // un dato suelto, más grande
       return lines.map((t, n) => ({ t, font, size, step: size * (n ? 1.08 : 1.28) }));
     });
     // Las fechas comparten cuerpo: el de la línea más larga.
