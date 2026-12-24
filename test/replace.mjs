@@ -34,7 +34,8 @@ ok('el póster cambia', diff(a, await pix(p)) > .005);
 const s1 = await until(async () => { const s = await session(p); const id = before.split(',')[0]; return s && Object.values(s.moves || {}).some((v) => v[id] && v[id].dx) && s.members?.[0]?.zoom !== undefined; });
 ok('los retoques siguen con la foto nueva', s1);
 
-await p.click('#undo button'); await ready(p);
+// Con Ctrl+Z: el aviso dura 8 s y en GitHub el recorte tarda más.
+await p.locator('body').click({ position: { x: 5, y: 5 } }); await p.keyboard.press('Control+z'); await ready(p);
 ok('deshacer vuelve a la foto de antes', (await thumb(1)) === oldThumb && (await ids()) === before);
 
 // Soltar una imagen sobre la fila también la cambia.
