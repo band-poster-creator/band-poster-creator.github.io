@@ -32,7 +32,9 @@ form section { margin-bottom: 34px; }
 h2 { margin: 0 0 14px; font: 400 23px/1.1 'Permanent Marker', cursive; }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .head .x { min-height: 0; padding: 4px 0; margin-top: -4px; }
-label { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 500; color: var(--dim); }
+label { display: block; position: relative; margin-bottom: 14px; font-size: 14px; font-weight: 500; color: var(--dim); }
+.count { position: absolute; top: 0; right: 2px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--dim); }
+.count.full { color: #ff9a8a; font-weight: 600; }
 input:not([type]), #dateButton {
   display: block; width: 100%; min-width: 0; height: 46px; margin-top: 5px; padding: 0 13px; -webkit-appearance: none; appearance: none;
   font: inherit; font-size: 16px; color: var(--text); background: var(--raise); border: 1px solid transparent; border-radius: 8px;

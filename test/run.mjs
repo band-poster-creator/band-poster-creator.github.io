@@ -19,7 +19,7 @@ const dist = path.join(out, 'dist');
 const args = process.argv.slice(2);
 const at = args.indexOf('--url');
 const remote = at >= 0 ? args.splice(at, 2)[1] : null;
-const ALL = ['undo', 'order', 'final', 'edit', 'when', 'dl', 'sample', 'gig', 'qr', 'paste', 'zoom', 'lang', 'retry', 'pick', 'axe', 'pwa'];
+const ALL = ['undo', 'order', 'final', 'edit', 'when', 'dl', 'sample', 'gig', 'qr', 'paste', 'zoom', 'lang', 'retry', 'pick', 'keys', 'axe', 'pwa'];
 const wanted = args.length ? args : ALL;
 for (const name of wanted) if (![...ALL, 'perf', 'browsers'].includes(name)) throw new Error(`No existe la prueba ${name}`);
 

@@ -718,6 +718,32 @@ $('newGig').onclick = () => {
 };
 
 form.onsubmit = (e) => e.preventDefault();
+// Intro (o «Siguiente» en el teclado del móvil) pasa al campo de texto siguiente; en el último, cierra el teclado.
+const textFields = () => [...form.querySelectorAll('input:not([type=file]):not([type=hidden]):not([type=checkbox]):not([type=radio])')].filter((i) => i.offsetParent);
+form.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT') return;
+  const list = textFields(), i = list.indexOf(e.target);
+  if (i < 0) return;
+  e.preventDefault();
+  const next = list[i + 1];
+  if (next) next.focus(); else e.target.blur();
+});
+// Cerca del límite de letras, un contador lo avisa en vez de cortar sin decir nada.
+for (const input of form.querySelectorAll('input[maxlength]')) {
+  if (input.name === 'time') continue;
+  const count = document.createElement('span');
+  count.className = 'count'; count.hidden = true; count.setAttribute('aria-live', 'polite');
+  input.after(count);
+  const update = () => {
+    const left = input.maxLength - input.value.length;
+    count.hidden = left > 10;
+    count.textContent = `${input.value.length}/${input.maxLength}`;
+    count.classList.toggle('full', left <= 0);
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('blur', () => { count.hidden = true; });
+  input.addEventListener('focus', update);
+}
 form.addEventListener('input', (e) => {
   if (e.target.name && e.target.name !== 'time') setField(e.target.name, e.target.value.trim());
 });
