@@ -299,6 +299,7 @@ addEventListener('keydown', (e) => {
 
 // ---------- Integrantes ----------
 // El orden de la lista es el orden en el póster, de izquierda a derecha.
+const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12.2-4.7M19 13a7 7 0 0 1-12.2 4.7"/><path d="M18 2.5v4h-4M6 21.5v-4h4"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function memberRow(m, i) {
@@ -368,7 +369,15 @@ function memberRow(m, i) {
     ($('members').children[Math.min(i, state.members.length - 1)]?.querySelector('.remove') || $('photoInput')).focus();
   };
 
-  li.append(pic, body, remove);
+  // Cambiar la foto deja a la persona en su sitio, con su tamaño y sus retoques.
+  const swap = Object.assign(document.createElement('button'), { type: 'button', className: 'swapPhoto', innerHTML: SWAP });
+  swap.setAttribute('aria-label', t('member.replace', { n }));
+  swap.title = t('member.replace', { n });
+  swap.onclick = () => { replacing = m.id; $('replaceInput').click(); };
+  const actions = Object.assign(document.createElement('div'), { className: 'actions' });
+  actions.append(remove, swap);
+
+  li.append(pic, body, actions);
   return li;
 }
 
@@ -447,6 +456,30 @@ async function retryCut(m) {
 }
 // Si falló por falta de conexión, se reintenta solo al recuperarla.
 addEventListener('online', () => { if (!needsReload) for (const m of state.members) if (m.error && !m.queued) retryCut(m); });
+
+let replacing = null;
+$('replaceInput').onchange = (e) => { replacePhoto(replacing, e.target.files[0]); e.target.value = ''; };
+async function replacePhoto(id, file) {
+  const i = state.members.findIndex((o) => o.id === id);
+  if (i < 0 || !file) return;
+  try {
+    const photo = await toCanvas(file);
+    const photoBlob = await toBlob(photo, 'image/webp', 0.92);
+    remember();
+    // Una persona nueva con el mismo id: los retoques del póster van por id, y deshacer recupera la anterior.
+    const old = state.members[i];
+    const m = { id, photo, photoBlob, cut: null, cutBlob: null, useCut: true, zoom: old.zoom };
+    state.members[i] = m;
+    enqueueCut(m);
+    renderMembers();
+    changed();
+    status();
+    offerUndo(t('member.replaced', { n: i + 1 }));
+  } catch (e) {
+    console.error(e);
+    status(t(/\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type) ? 'status.heic' : 'status.badPhoto', { name: file.name }));
+  }
+}
 
 async function addPhotos(files) {
   // Pide al navegador que no borre las fotos guardadas si le falta espacio.
@@ -782,8 +815,9 @@ addEventListener('drop', (e) => {
   e.preventDefault();
   $('drop').classList.remove('over');
   const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'));
-  const key = logoUnder(e.target);
+  const key = logoUnder(e.target), row = e.target.closest?.('#members li');
   if (key && files.length) setLogo(key, files[0]);
+  else if (row && files.length) replacePhoto(row.dataset.id, files[0]);
   else addPhotos(files);
 });
 if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.desk').dataset.i18n = 'hint.deskMac';
