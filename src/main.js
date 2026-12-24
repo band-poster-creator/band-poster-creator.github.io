@@ -1,4 +1,4 @@
-import { venueMark } from './qr.js';
+import { venueMark, asLink } from './qr.js';
 import '@fontsource/anton/400.css';
 import '@fontsource/permanent-marker/400.css';
 import '@fontsource/special-elite/400.css';
@@ -583,8 +583,9 @@ for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b
 show('poster');
 
 function fileName(format, ext) {
-  const slug = [state.fields.band || 'poster', state.fields.date, state.style, format].filter(Boolean).join('-')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  // Un nombre solo con emojis u otras letras se queda vacío: entonces «poster».
+  const clean = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const slug = [clean(state.fields.band || '') || 'poster', state.fields.date, state.style, format].filter(Boolean).join('-');
   return `${slug}.${ext}`;
 }
 
@@ -639,7 +640,27 @@ $('download').onclick = () => exporting(t('status.makingPng'), async () => {
   status(t(iOS && !$('share').hidden ? 'status.pngFiles' : 'status.pngDone'));
 });
 
+// Texto para acompañar el póster al publicarlo: solo las líneas con datos.
+function caption(f, language = lang) {
+  const day = f.date && new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${f.date}T12:00`));
+  const when = [day && day[0].toUpperCase() + day.slice(1), f.time].filter(Boolean).join(' · ');
+  const where = [f.venue, f.place].filter(Boolean).join(' · ');
+  return [
+    f.band && `🎸 ${t('caption.live', { band: f.band })}`,
+    when && `📅 ${when}`,
+    where && `📍 ${where}`,
+    f.extra && `🎟️ ${f.extra}`,
+    f.qr && asLink(f.qr),
+  ].filter(Boolean).join('\n');
+}
+
 const exports = {
+  text: async () => {
+    const f = state.fields;
+    if (!GIG.some((k) => f[k])) return status(t('status.nothingToCopy'));
+    try { await navigator.clipboard.writeText(caption(f)); status(t('status.copied')); }
+    catch { status(t('status.noCopy')); }
+  },
   pdf: () => exporting(t('status.makingPdf'), async () => {
     const { blob, width, height } = await makeImage('a3', 'image/jpeg');
     saveFile(await posterPdf(blob, width, height), fileName('a3', 'pdf'));
