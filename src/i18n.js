@@ -65,6 +65,7 @@ const ES = {
   'status.allDone': 'Descargados A3, post y story.', 'status.tapShare': 'Ya está listo. Toca otra vez para compartir.',
   'date.choose': 'Elegir', 'date.none': 'Sin fecha', 'date.prev': 'Mes anterior', 'date.next': 'Mes siguiente',
   'time.quick': 'Horas habituales', 'time.hour': 'Hora', 'time.minutes': 'Minutos',
+  'form.timeError': 'No es una hora. Prueba con 21:30 o 9pm.',
   'poster.band': 'Vuestra banda', 'poster.venue': 'La sala', 'poster.place': 'Calle y ciudad', 'poster.live': 'EN DIRECTO',
   'poster.hour': '{time} H',
 };
@@ -134,6 +135,7 @@ const EN = {
   'status.allDone': 'Downloaded A3, post and story.', 'status.tapShare': 'It’s ready. Tap again to share.',
   'date.choose': 'Choose', 'date.none': 'No date', 'date.prev': 'Previous month', 'date.next': 'Next month',
   'time.quick': 'Usual times', 'time.hour': 'Hour', 'time.minutes': 'Minutes',
+  'form.timeError': 'That’s not a time. Try 21:30 or 9pm.',
   'poster.band': 'Your band', 'poster.venue': 'The venue', 'poster.place': 'Street and city', 'poster.live': 'LIVE',
   'poster.hour': '{time}',
 };

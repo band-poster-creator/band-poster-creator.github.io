@@ -195,9 +195,22 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   minutes.box.classList.add('minutes');
   timePanel.append(
     quick.box,
-    el('p', { className: 'clockLabel', textContent: 'Hora' }), hours.box,
-    el('p', { className: 'clockLabel', textContent: 'Minutos' }), minutes.box,
+    clockLabel('time.hour'), hours.box,
+    clockLabel('time.minutes'), minutes.box,
   );
+
+  // Con data-i18n, el cambio de idioma los traduce como al resto de la página.
+  function clockLabel(key) {
+    const p = el('p', { className: 'clockLabel', textContent: tr(key) });
+    p.dataset.i18n = key;
+    return p;
+  }
+  const timeError = document.getElementById('timeError');
+  function invalid(on) {
+    if (on) timeInput.setAttribute('aria-invalid', 'true');
+    else timeInput.removeAttribute('aria-invalid');
+    timeError.hidden = !on;
+  }
 
   function paintTime() {
     const t = parseTime(timeInput.value);
@@ -209,7 +222,7 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
 
   function setTime(t) {
     timeInput.value = t;
-    timeInput.removeAttribute('aria-invalid');
+    invalid(false);
     paintTime();
   }
   // Cerrar devuelve el foco al campo sin volver a abrir el panel.
@@ -231,13 +244,15 @@ export function setupWhen({ dateButton, datePanel, timeInput, timePanel, onDate,
   // Tocar el campo con el panel cerrado lo vuelve a abrir.
   timeInput.addEventListener('click', openTime);
   timeInput.addEventListener('input', () => {
+    if (parseTime(timeInput.value) || !timeInput.value.trim()) invalid(false);
     paintTime();
     onTime(parseTime(timeInput.value));
   });
   timeInput.addEventListener('change', () => {
     const raw = timeInput.value.trim(), t = parseTime(raw);
+    // Lo que no es una hora se queda escrito, con un aviso, para poder corregirlo.
     if (t || !raw) setTime(t);
-    else timeInput.setAttribute('aria-invalid', 'true');
+    else invalid(true);
   });
   timeInput.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'Enter') { timePanel.hidden = true; timeInput.blur(); }

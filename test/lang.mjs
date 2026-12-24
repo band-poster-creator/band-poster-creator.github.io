@@ -7,6 +7,15 @@ const p = watch(await (await b.newContext({ viewport: { width: 1280, height: 860
 await open(p, url);
 ok('navegador en inglés: página en inglés', (await p.evaluate(() => document.documentElement.lang)) === 'en' && (await txt(p, '#s1')) === 'Gig' && (await txt(p, '#download')) === 'Download');
 ok('el botón ofrece español', (await txt(p, '#lang')) === 'ES');
+// Rótulos del selector de hora y su aviso, también en inglés y al cambiar de idioma.
+const clock = () => p.$$eval('#timePanel .clockLabel', (a) => a.map((e) => e.textContent).join());
+ok(`selector de hora en inglés (${await clock()})`, (await clock()) === 'Hour,Minutes');
+await p.fill('#timeInput', 'mañana'); await p.keyboard.press('Enter');
+ok('aviso de hora en inglés', /not a time/.test(await txt(p, '#timeError')));
+await p.click('#lang'); await ready(p);
+ok('al cambiar a español: Hora, Minutos y el aviso', (await clock()) === 'Hora,Minutos' && /No es una hora/.test(await txt(p, '#timeError')));
+await p.fill('#timeInput', ''); await p.keyboard.press('Enter');
+await p.click('#lang'); await ready(p);
 ok('fecha sin elegir: «Choose»', (await txt(p, '#dateButton')) === 'Choose');
 ok('aviso de ejemplo en inglés', (await txt(p, '#sample span')) === 'This is an example');
 ok('estilo traducido', (await txt(p, '#style [data-value=psych]')) === 'Psychedelic');

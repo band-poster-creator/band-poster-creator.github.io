@@ -28,8 +28,9 @@
       <label><span data-i18n="form.band">Banda</span> <input name="band" maxlength="60" placeholder="Nombre de la banda" data-i18n-placeholder="form.bandPh"></label>
       <div class="pair">
         <div class="field"><span id="dateLabel" data-i18n="form.date">Fecha</span><button id="dateButton" type="button" aria-labelledby="dateLabel dateButton" aria-expanded="false" aria-controls="datePanel"></button></div>
-        <label><span data-i18n="form.time">Hora</span> <input id="timeInput" name="time" inputmode="numeric" maxlength="10" placeholder="21:30"></label>
+        <label><span data-i18n="form.time">Hora</span> <input id="timeInput" name="time" inputmode="numeric" maxlength="10" placeholder="21:30" aria-describedby="timeError"></label>
       </div>
+      <p id="timeError" class="fieldError" role="alert" data-i18n="form.timeError" hidden>No es una hora. Prueba con 21:30 o 9pm.</p>
       <div id="datePanel" class="panel" hidden></div>
       <div id="timePanel" class="panel times" role="group" aria-label="Elegir la hora" data-i18n-aria="form.timePanel" hidden></div>
       <label><span data-i18n="form.venue">Sala</span> <input name="venue" maxlength="50" placeholder="Nombre del sitio" data-i18n-placeholder="form.venuePh"></label>

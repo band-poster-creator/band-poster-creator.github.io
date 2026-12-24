@@ -13,8 +13,8 @@ ok('elige y cierra', await p.isHidden('#datePanel') && (await p.textContent('#da
 await p.click('#timeInput'); await p.screenshot({ path: 'w-time.png' }); await p.click('#timePanel >> text="22:30"'); ok('hora sugerida', await p.inputValue('#timeInput') === '22:30' && await p.isHidden('#timePanel'));
 await p.fill('#timeInput', '2045'); await p.keyboard.press('Enter'); ok('escrita sin dos puntos', await p.inputValue('#timeInput') === '20:45');
 ok('se guardan', await until(async () => { const f = (await session(p))?.fields; return f?.date === '2027-03-01' && f?.time === '20:45'; }));
-await p.fill('#timeInput', '25:99'); await p.keyboard.press('Enter'); ok('hora imposible avisa', await p.getAttribute('#timeInput', 'aria-invalid') === 'true'); await p.fill('#timeInput', '20:45'); await p.keyboard.press('Enter');
-ok('y se corrige', await p.getAttribute('#timeInput', 'aria-invalid') === null && await until(async () => (await session(p)).fields.time === '20:45'));
+await p.fill('#timeInput', '25:99'); await p.keyboard.press('Enter'); ok('hora imposible avisa', await p.getAttribute('#timeInput', 'aria-invalid') === 'true' && await p.isVisible('#timeError') && (await p.inputValue('#timeInput')) === '25:99'); await p.fill('#timeInput', '20:45'); await p.keyboard.press('Enter');
+ok('y se corrige, sin aviso', await p.getAttribute('#timeInput', 'aria-invalid') === null && !(await p.isVisible('#timeError')) && await until(async () => (await session(p)).fields.time === '20:45'));
 await p.reload(); await ready(p); ok('tras recargar', (await p.textContent('#dateButton')) === 'lun, 1 mar' && await p.inputValue('#timeInput') === '20:45');
 ok('fecha completa al pasar el ratón', (await p.getAttribute('#dateButton', 'title')) === 'lunes, 1 de marzo de 2027');
 // La más larga cabe; una lejana lleva el año.
