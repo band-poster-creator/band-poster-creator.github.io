@@ -172,6 +172,26 @@ export function setupEditor({ stage, toolbar, getMove, setMove, canSwap = () => 
   stage.addEventListener('pointerup', release);
   stage.addEventListener('pointercancel', release);
 
+  // En el ordenador, la rueda encima de la persona elegida la agranda o achica; con Mayús, la gira.
+  // Se ve en el marco mientras gira la rueda y el póster se redibuja al parar.
+  let wheel = null, wheelTimer;
+  stage.addEventListener('wheel', (e) => {
+    if (!shot || !selected || gesture || picking || toolbar.contains(e.target)) return;
+    if (hit(toPoster(e))?.id !== selected) return;
+    e.preventDefault();
+    const delta = e.deltaY || e.deltaX;
+    wheel ||= none();
+    if (e.shiftKey) wheel.turn = clamp(wheel.turn + delta * 0.0015, -Math.PI, Math.PI);
+    else {
+      const old = getMove(selected)?.grow || 1;
+      wheel.grow = clamp(old * wheel.grow * Math.exp(-delta * 0.0015), 0.3, 3) / old;
+    }
+    showGhost();
+    place(wheel);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { const d = wheel; wheel = null; if (selected) commit(d); }, 250);
+  }, { passive: false });
+
   const actions = {
     smaller: () => commit({ ...none(), grow: 1 / 1.1 }),
     bigger: () => commit({ ...none(), grow: 1.1 }),

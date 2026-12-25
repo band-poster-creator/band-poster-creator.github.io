@@ -20,6 +20,18 @@ for (const st of ['grunge', 'pop', 'punk', 'psych', 'synth', 'minimal', 'metal']
   await p.mouse.up(); await ready(p); const f1 = await box();
   ok(`${st}: arrastrar mueve justo lo arrastrado (${(f1.x - f0.x).toFixed(1)}, ${(f1.y - f0.y).toFixed(1)})`, Math.abs(f1.x - f0.x - 50) < 1.5 && Math.abs(f1.y - f0.y - 25) < 1.5 && diff(a, await pix(p)) > .5);
   await p.click('[data-do=bigger]'); await ready(p); const f2 = await box(); ok(`${st}: más grande ×${(f2.height / f1.height).toFixed(2)}`, f2.height > f1.height * 1.05);
+  if (st === 'pop') {
+    // Rueda encima de la persona elegida: agranda; con Mayús, gira; fuera de ella, la página se desplaza.
+    await p.mouse.move(at[0] + 50, at[1] + 25);
+    await p.mouse.wheel(0, -240); await p.waitForTimeout(100);
+    const g = await box(); ok('pop: la rueda agranda al momento en el marco', g.height > f2.height * 1.1);
+    await p.waitForTimeout(400); await ready(p);
+    const f3 = await box(); ok(`pop: y queda al parar ×${(f3.height / f2.height).toFixed(2)}`, f3.height > f2.height * 1.1);
+    const w0 = await pix(p); await p.keyboard.down('Shift'); await p.mouse.wheel(0, 200); await p.keyboard.up('Shift');
+    await p.waitForTimeout(400); await ready(p); ok('pop: con Mayús, la rueda gira', diff(w0, await pix(p)) > .1);
+    await p.keyboard.press('Control+z'); await ready(p);
+    ok('pop: Ctrl+Z deshace la rueda', (await box()).height < f3.height * 0.95);
+  }
   const m = await pix(p); await p.click('[data-do=right]'); await ready(p); ok(`${st}: girar`, diff(m, await pix(p)) > .1);
   await p.keyboard.press('ArrowLeft'); await ready(p);
   await p.click('[data-do=reset]'); await ready(p); ok(`${st}: restablecer vuelve al original`, diff(a, await pix(p)) < .01);
