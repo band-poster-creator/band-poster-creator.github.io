@@ -118,7 +118,10 @@
       </div>
       <label class="size"><span data-i18n="retouch.size">Pincel</span> <input id="retouchSize" type="range" min="8" max="120" step="2" value="44"></label>
       <button type="button" id="retouchResult" class="round" aria-pressed="false" aria-label="Ver solo el resultado" title="Ver solo el resultado (V)" data-i18n-aria="retouch.result" data-i18n-title="retouch.resultTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <div class="history">
       <button type="button" id="retouchUndo" class="round" aria-label="Deshacer trazo" title="Deshacer trazo (Ctrl+Z)" data-i18n-aria="retouch.undo" data-i18n-title="retouch.undoTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button type="button" id="retouchRedo" class="round" aria-label="Rehacer trazo" title="Rehacer trazo (Ctrl+Mayús+Z)" data-i18n-aria="retouch.redo" data-i18n-title="retouch.redoTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+      </div>
     </div>
     <p class="hint" data-i18n="retouch.hint">Pinta encima para borrar o recuperar. Para ampliar, usa dos dedos o la rueda del ratón.</p>
   </dialog>

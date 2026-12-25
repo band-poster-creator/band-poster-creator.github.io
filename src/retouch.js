@@ -6,7 +6,9 @@ import { trim } from './lib/photo.js';
 import { t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
-const UNDO_STEPS = 8;
+// Cada paso guarda solo el trozo que tocó el trazo, no la foto entera: caben muchos sin
+// llenar la memoria del móvil.
+const UNDO_STEPS = 40;
 
 // Devuelve el recorte nuevo (recortado, con .offset) o null si se cancela.
 export function retouch(photo, cut, at) {
@@ -30,7 +32,11 @@ export function retouch(photo, cut, at) {
   let stroke = null, hover = null, queued = false;
   // Ver solo lo que se queda, y enseñar el pincel al cambiar su tamaño (con el dedo no hay ratón encima).
   let result = false, sizeShow = null;
-  const undo = [];
+  const undo = [], redo = [];
+  // Copia de la máscara antes del trazo en curso; de ella salen los trozos para deshacer.
+  const before = makeCanvas(W, H), bx = before.getContext('2d');
+  bx.drawImage(mask, 0, 0);
+  let box = null;
   const pointers = new Map();
   let pinch = null, spaceDown = false, panFrom = null;
 
@@ -85,6 +91,10 @@ export function retouch(photo, cut, at) {
   };
 
   function paint(from, to) {
+    const pad = brushPx() / 2 + 2;
+    const x0 = Math.min(from[0], to[0]) - pad, y0 = Math.min(from[1], to[1]) - pad;
+    const x1 = Math.max(from[0], to[0]) + pad, y1 = Math.max(from[1], to[1]) + pad;
+    box = box ? [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)] : [x0, y0, x1, y1];
     mx.save();
     mx.globalCompositeOperation = mode === 'erase' ? 'destination-out' : 'source-over';
     mx.strokeStyle = mx.fillStyle = '#000';
@@ -95,9 +105,40 @@ export function retouch(photo, cut, at) {
     redraw();
   }
 
-  const snapshot = () => { const c = makeCanvas(W, H); c.getContext('2d').drawImage(mask, 0, 0); return c; };
-  const putBack = (c) => { mx.save(); mx.globalCompositeOperation = 'copy'; mx.drawImage(c, 0, 0); mx.restore(); redraw(); };
-  const setUndo = () => { $('retouchUndo').disabled = !undo.length; };
+  // Un trozo de un lienzo: [x, y, copia].
+  const cutOut = (src, b) => {
+    const x = Math.max(0, Math.floor(b[0])), y = Math.max(0, Math.floor(b[1]));
+    const w = Math.min(W, Math.ceil(b[2])) - x, h = Math.min(H, Math.ceil(b[3])) - y;
+    if (w <= 0 || h <= 0) return null;
+    const c = makeCanvas(w, h); c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, w, h);
+    return [x, y, c];
+  };
+  const pasteIn = (ctx, [x, y, c]) => { ctx.clearRect(x, y, c.width, c.height); ctx.drawImage(c, x, y); };
+  const box4 = ([x, y, c]) => [x, y, x + c.width, y + c.height];
+  const setUndo = () => { $('retouchUndo').disabled = !undo.length; $('retouchRedo').disabled = !redo.length; };
+  // Fin del trazo: se guarda lo que había debajo y la copia se pone al día.
+  function endStroke() {
+    if (!stroke) return;
+    stroke = null;
+    const piece = box && cutOut(before, box);
+    if (piece) {
+      undo.push(piece); if (undo.length > UNDO_STEPS) undo.shift();
+      redo.length = 0;
+      pasteIn(bx, cutOut(mask, box4(piece)));
+    }
+    box = null; setUndo();
+  }
+  // Un trazo a medias (al poner el segundo dedo) se quita sin dejar paso.
+  function dropStroke() {
+    if (box) { const piece = cutOut(before, box); if (piece) pasteIn(mx, piece); }
+    stroke = null; box = null; redraw();
+  }
+  function step(from, to) {
+    const piece = from.pop(); if (!piece) return;
+    to.push(cutOut(mask, box4(piece)));
+    pasteIn(mx, piece); pasteIn(bx, piece);
+    setUndo(); redraw();
+  }
 
   function zoomAt(cx, cy, factor) {
     const next = Math.min(8, Math.max(1, scale * factor));
@@ -116,16 +157,13 @@ export function retouch(photo, cut, at) {
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.size === 2) {
       // Con dos dedos se amplía y se mueve: el trazo que empezó el primero se deshace.
-      if (stroke) { putBack(undo.pop()); setUndo(); stroke = null; }
+      if (stroke) dropStroke();
       const [a, b] = [...pointers.values()];
       pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
       return;
     }
     if (pointers.size > 2) return;
     if (e.button === 1 || spaceDown || (e.pointerType === 'mouse' && e.button !== 0)) { panFrom = [e.clientX, e.clientY]; return; }
-    undo.push(snapshot());
-    if (undo.length > UNDO_STEPS) undo.shift();
-    setUndo();
     const p = toPhoto(e);
     stroke = p;
     paint(p, p);
@@ -148,7 +186,7 @@ export function retouch(photo, cut, at) {
   const onUp = (e) => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
-    if (!pointers.size) { stroke = null; panFrom = null; if (e.pointerType !== 'mouse') hover = null; redraw(); }
+    if (!pointers.size) { endStroke(); panFrom = null; if (e.pointerType !== 'mouse') hover = null; redraw(); }
   };
   const onWheel = (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); };
   const onLeave = () => { hover = null; redraw(); };
@@ -164,7 +202,9 @@ export function retouch(photo, cut, at) {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     if (e.key === ' ') { spaceDown = e.type === 'keydown'; e.preventDefault(); }
     if (e.type !== 'keydown') return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); $('retouchUndo').click(); }
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (key === 'y' || (key === 'z' && e.shiftKey))) { e.preventDefault(); e.stopPropagation(); step(redo, undo); }
+    else if ((e.ctrlKey || e.metaKey) && key === 'z') { e.preventDefault(); e.stopPropagation(); step(undo, redo); }
     else if (e.key === 'e' || e.key === 'E') setMode('erase');
     else if (e.key === 'r' || e.key === 'R') setMode('restore');
     else if (e.key === 'v' || e.key === 'V') setResult(!result);
@@ -178,8 +218,8 @@ export function retouch(photo, cut, at) {
       area.removeEventListener('pointercancel', onUp);
       area.removeEventListener('pointerleave', onLeave);
       area.removeEventListener('wheel', onWheel);
-      dialog.removeEventListener('keydown', onKey, true);
-      dialog.removeEventListener('keyup', onKey, true);
+      removeEventListener('keydown', onKey, true);
+      removeEventListener('keyup', onKey, true);
       removeEventListener('resize', fit);
       clearTimeout(sizeTimer);
       dialog.onclose = null;
@@ -193,8 +233,8 @@ export function retouch(photo, cut, at) {
     area.addEventListener('pointercancel', onUp);
     area.addEventListener('pointerleave', onLeave);
     area.addEventListener('wheel', onWheel, { passive: false });
-    dialog.addEventListener('keydown', onKey, true);
-    dialog.addEventListener('keyup', onKey, true);
+    addEventListener('keydown', onKey, true); // En window: un botón que se desactiva deja el foco fuera del diálogo.
+    addEventListener('keyup', onKey, true);
     addEventListener('resize', fit);
 
     for (const b of dialog.querySelectorAll('[data-brush]')) b.onclick = () => setMode(b.dataset.brush);
@@ -207,10 +247,12 @@ export function retouch(photo, cut, at) {
       redraw();
     };
     $('retouchResult').onclick = () => setResult(!result);
-    $('retouchUndo').onclick = () => { if (undo.length) putBack(undo.pop()); setUndo(); };
+    $('retouchUndo').onclick = () => step(undo, redo);
+    $('retouchRedo').onclick = () => step(redo, undo);
     $('retouchCancel').onclick = () => finish(null);
     dialog.onclose = () => finish(null);
     $('retouchDone').onclick = () => {
+      endStroke();
       const out = makeCanvas(W, H), ox = out.getContext('2d');
       ox.drawImage(mask, 0, 0);
       ox.globalCompositeOperation = 'source-in';

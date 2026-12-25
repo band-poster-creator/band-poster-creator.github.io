@@ -50,8 +50,21 @@ ok('y luego se quita', (await ring()) < 10);
 await scribble();
 await p.waitForTimeout(200); const k1 = await kept();
 ok('borrar quita parte de la persona', k1 < k0 - 0.02);
+// Cada pasada del ratón es un trazo: deshacer quita el último.
 await p.click('#retouchUndo'); await p.waitForTimeout(100);
-ok('deshacer trazo', Math.abs((await kept()) - k0) < Math.abs(k1 - k0) * 0.9);
+const ku = await kept();
+ok('deshacer trazo', ku > k1 + 0.005 && ku < k0);
+ok('rehacer está listo', !(await p.isDisabled('#retouchRedo')));
+await p.click('#retouchRedo'); await p.waitForTimeout(150);
+ok('rehacer vuelve a borrar', Math.abs((await kept()) - k1) < 0.002);
+await p.keyboard.press('Control+z'); await p.keyboard.press('Control+Shift+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
+ok('con el teclado también', Math.abs((await kept()) - ku) < 0.002);
+// Muchos trazos sin llenar la memoria: se pueden deshacer todos, hasta la foto del principio.
+for (let i = 0; i < 12; i++) await scribble(1);
+await p.waitForTimeout(150);
+for (let i = 0; i < 17; i++) await p.keyboard.press('Control+z');
+await p.waitForTimeout(150);
+ok('se deshacen todos los trazos', Math.abs((await kept()) - k0) < 0.002 && await p.isDisabled('#retouchUndo'));
 await p.click('#retouchCancel');
 ok('cancelar no cambia nada', !(await p.isVisible('#retouch')) && (await thumb()) === t0);
 
