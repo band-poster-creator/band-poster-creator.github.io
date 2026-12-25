@@ -22,6 +22,7 @@ Abre la dirección que aparece en la terminal. La primera foto tarda más: se de
 - Al seleccionar a alguien en un grupo, «Delante» y «Detrás» lo ponen por encima o por debajo de los demás. En los mosaicos, donde cada cual va en su casilla, se ofrece «Cambiar de sitio» con otra persona.
 - «Dar la vuelta» pone a la persona seleccionada en espejo, para que mire hacia el grupo (tecla M en el ordenador).
 - El botón de flechas de cada fila de «Integrantes» cambia la foto de esa persona; se queda en su sitio, con su tamaño y sus retoques. En el ordenador también vale soltar la imagen encima de la fila.
+- «Retocar», junto a «Quitar fondo», abre un pincel para arreglar el recorte a mano: borrar lo que sobra (la batería entera, un micro) o recuperar lo que falta (el mástil de una guitarra). Se amplía con dos dedos o con la rueda del ratón, y cada trazo se puede deshacer.
 - Tocar la foto de alguien en la lista lo selecciona en el póster, también si ha quedado tapado por los demás.
 - Deshacer: tras quitar a alguien o cambiarlo de sitio sale un botón «Deshacer». Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen también los retoques del póster.
 - Estilos: grunge, pop, punk, psicodelia, synthwave, minimal y metal, cada uno con sus paletas.

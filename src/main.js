@@ -18,6 +18,7 @@ import { setupInstall, setupWorker, takeShared } from './pwa.js';
 import { setupWhen } from './when.js';
 import { setupEditor } from './edit.js';
 import { posterPdf } from './pdf.js';
+import { retouch } from './retouch.js';
 import { prepareLogo } from './lib/logo.js';
 import { toCanvas, toBlob, removeBg, brokenImport, placeholders } from './images.js';
 import { t, lang, translate, setLang, dateNames } from './i18n.js';
@@ -213,7 +214,7 @@ async function persist() {
     await save('session', {
       style: state.style, format: state.format, seeds, moves, palettes: state.palettes, pos: state.pos % PAGE, fields: state.fields,
       logo: await pack(state.logo?.blob), bandLogo: await pack(state.bandLogo?.blob), showName: state.showName,
-      members: await Promise.all(state.members.map(async ({ id, zoom, useCut, photoBlob, cutBlob }) => ({ id, zoom, useCut, photoBlob: await pack(photoBlob), cutBlob: await pack(cutBlob) }))),
+      members: await Promise.all(state.members.map(async ({ id, zoom, useCut, photoBlob, cutBlob, cutAt }) => ({ id, zoom, useCut, cutAt, photoBlob: await pack(photoBlob), cutBlob: await pack(cutBlob) }))),
     });
   } catch (e) {
     console.error(e);
@@ -355,7 +356,16 @@ function memberRow(m, i) {
   range.value = m.zoom;
   range.oninput = () => { remember(`zoom:${m.id}`); m.zoom = Number(range.value); changed({ wait: 120 }); };
   size.append(range);
-  body.append(first, size);
+  let line = first;
+  if (m.cut) {
+    // Retocar a mano lo que el recortador no acierta: la batería entera, el mástil de una guitarra.
+    line = Object.assign(document.createElement('div'), { className: 'first' });
+    const touch = Object.assign(document.createElement('button'), { type: 'button', className: 'touch', textContent: t('retouch.open') });
+    touch.setAttribute('aria-label', t('retouch.openLabel', { n }));
+    touch.onclick = () => touchUp(m.id);
+    line.append(first, touch);
+  }
+  body.append(line, size);
 
   const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'remove', innerHTML: CROSS });
   remove.setAttribute('aria-label', t('member.remove', { n }));
@@ -432,6 +442,7 @@ function enqueueCut(m) {
       cutterReady = true;
       m.cutBlob = await toBlob(cut);
       m.cut = cut;
+      m.cutAt = cut.offset;
     } catch (e) {
       console.error(e);
       if (brokenImport(e)) needsReload = true;
@@ -456,6 +467,30 @@ async function retryCut(m) {
 }
 // Si falló por falta de conexión, se reintenta solo al recuperarla.
 addEventListener('online', () => { if (!needsReload) for (const m of state.members) if (m.error && !m.queued) retryCut(m); });
+
+// Retoque a mano del recorte. Los recortes de antes no guardaban dónde iban en la foto: se rehacen.
+async function touchUp(id) {
+  let m = state.members.find((o) => o.id === id);
+  if (!m?.cut) return;
+  let { cut, cutAt } = m;
+  if (!cutAt) {
+    status(t('retouch.preparing'), { keep: true });
+    try { cut = await removeBg(m.photo, () => {}); cutAt = cut.offset; } catch (e) { console.error(e); return status(t('cut.failed')); }
+    status();
+  }
+  const out = await retouch(m.photo, cut, cutAt);
+  m = state.members.find((o) => o.id === id);
+  if (!out || !m) return;
+  const n = state.members.indexOf(m) + 1;
+  if (out === 'empty') return status(t('retouch.empty'));
+  remember();
+  // Otra persona con el mismo id, como al cambiar la foto: así deshacer recupera el recorte de antes.
+  const next = { ...m, cut: out, cutBlob: await toBlob(out), cutAt: out.offset, useCut: true, stateEl: null };
+  state.members[n - 1] = next;
+  renderMembers();
+  changed();
+  offerUndo(t('retouch.applied', { n }));
+}
 
 let replacing = null;
 $('replaceInput').onchange = (e) => { replacePhoto(replacing, e.target.files[0]); e.target.value = ''; };

@@ -104,6 +104,24 @@
     <div class="view"></div>
   </dialog>
 
+  <dialog id="retouch" aria-labelledby="retouchTitle">
+    <div class="bar">
+      <h2 id="retouchTitle" data-i18n="retouch.title">Retocar recorte</h2>
+      <button type="button" id="retouchCancel" class="plain" data-i18n="retouch.cancel">Cancelar</button>
+      <button type="button" id="retouchDone" class="primary" data-i18n="retouch.done">Hecho</button>
+    </div>
+    <div class="area"></div>
+    <div class="bar tools">
+      <div class="seg" role="group" aria-label="Pincel" data-i18n-aria="retouch.brush">
+        <button type="button" data-brush="erase" aria-pressed="true" data-i18n-title="retouch.eraseTip" title="Borrar lo que sobra (E)"><span data-i18n="retouch.erase">Borrar</span></button>
+        <button type="button" data-brush="restore" aria-pressed="false" data-i18n-title="retouch.restoreTip" title="Recuperar lo que falta (R)"><span data-i18n="retouch.restore">Recuperar</span></button>
+      </div>
+      <label class="size"><span data-i18n="retouch.size">Pincel</span> <input id="retouchSize" type="range" min="8" max="120" step="2" value="44"></label>
+      <button type="button" id="retouchUndo" class="round" aria-label="Deshacer trazo" title="Deshacer trazo (Ctrl+Z)" data-i18n-aria="retouch.undo" data-i18n-title="retouch.undoTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    </div>
+    <p class="hint" data-i18n="retouch.hint">Pinta encima para borrar o recuperar. Para ampliar, usa dos dedos o la rueda del ratón.</p>
+  </dialog>
+
   <section class="dock" aria-label="Vista y descarga" data-i18n-aria="dock.label">
     <div class="seg tabs" role="group" aria-label="Vista" data-i18n-aria="dock.view">
       <button type="button" data-go="form" data-i18n="dock.form">Datos</button>

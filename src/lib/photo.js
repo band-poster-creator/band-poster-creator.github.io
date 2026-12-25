@@ -16,6 +16,7 @@ export function trim(canvas) {
   if (x1 < 0) return null;
   const out = makeCanvas(x1 - x0 + 1, y1 - y0 + 1);
   out.getContext('2d').drawImage(canvas, -x0, -y0);
+  out.offset = [x0, y0]; // dónde estaba en la imagen de partida
   return out;
 }
 
