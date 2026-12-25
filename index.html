@@ -33,7 +33,8 @@
       <p id="timeError" class="fieldError" role="alert" data-i18n="form.timeError" hidden>No es una hora. Prueba con 21:30 o 9pm.</p>
       <div id="datePanel" class="panel" hidden></div>
       <div id="timePanel" class="panel times" role="group" aria-label="Elegir la hora" data-i18n-aria="form.timePanel" hidden></div>
-      <label><span data-i18n="form.venue">Sala</span> <input name="venue" autocapitalize="words" enterkeyhint="next" maxlength="50" placeholder="Nombre del sitio" data-i18n-placeholder="form.venuePh"></label>
+      <label><span data-i18n="form.venue">Sala</span> <input name="venue" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="50" placeholder="Nombre del sitio" data-i18n-placeholder="form.venuePh"></label>
+      <datalist id="venueList"></datalist>
       <label><span data-i18n="form.place">Localización</span> <input name="place" autocapitalize="words" enterkeyhint="next" maxlength="70" placeholder="Calle y ciudad" data-i18n-placeholder="form.placePh"></label>
       <label><span data-i18n="form.extra">Algo más</span> <input name="extra" autocapitalize="sentences" enterkeyhint="next" maxlength="60" placeholder="Opcional: precio, teloneros" data-i18n-placeholder="form.extraPh"></label>
       <label><span data-i18n="form.qr">Enlace para el QR</span> <input name="qr" enterkeyhint="done" maxlength="300" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="Opcional: web de entradas" data-i18n-placeholder="form.qrPh"></label>

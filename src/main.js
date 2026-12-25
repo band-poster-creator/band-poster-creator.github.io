@@ -799,6 +799,7 @@ function setGig(fields, logo) {
   renderLogo('logo');
 }
 $('newGig').onclick = () => {
+  rememberVenue();
   remember('', true);
   setGig({ ...state.fields, ...Object.fromEntries(GIG.map((k) => [k, ''])) }, null);
   offerUndo(t('gig.cleared'));
@@ -835,7 +836,37 @@ for (const input of form.querySelectorAll('input[maxlength]')) {
 }
 form.addEventListener('input', (e) => {
   if (e.target.name && e.target.name !== 'time') setField(e.target.name, e.target.value.trim());
+  if (e.target.name === 'venue') fillPlace();
 });
+
+// Salas ya usadas: se sugieren al escribir y, al elegir una, se pone su dirección.
+const VENUES = 'bpc-venues';
+const venues = () => { try { return JSON.parse(localStorage.getItem(VENUES)) || []; } catch { return []; } };
+const same = (a, b) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+function showVenues() {
+  $('venueList').replaceChildren(...venues().map((v) => Object.assign(document.createElement('option'), { value: v.venue, label: v.place })));
+  // Sin salas guardadas, sin la flecha de sugerencias que pone Chrome.
+  form.elements.venue.toggleAttribute('list', false);
+  if (venues().length) form.elements.venue.setAttribute('list', 'venueList');
+}
+function rememberVenue() {
+  const venue = state.fields.venue?.trim(), place = state.fields.place?.trim();
+  if (!venue || !place) return;
+  const list = [{ venue, place }, ...venues().filter((v) => !same(v.venue, venue))].slice(0, 15);
+  try { localStorage.setItem(VENUES, JSON.stringify(list)); } catch { return; }
+  showVenues();
+}
+function fillPlace() {
+  const venue = form.elements.venue.value.trim(), place = form.elements.place;
+  if (place.value.trim()) return; // lo escrito no se pisa
+  const known = venue && venues().find((v) => same(v.venue, venue));
+  if (!known) return;
+  place.value = known.place;
+  setField('place', known.place);
+}
+form.elements.venue.addEventListener('change', rememberVenue);
+form.elements.place.addEventListener('change', rememberVenue);
+showVenues();
 for (const key of Object.keys(LOGOS)) $(`${key}Input`).onchange = (e) => { setLogo(key, e.target.files[0]); e.target.value = ''; };
 for (const key of Object.keys(LOGOS)) {
   $(`${key}Remove`).onclick = () => { state[key] = null; renderLogo(key); changed(); };
