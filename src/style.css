@@ -310,12 +310,15 @@ body:has(#undo:not([hidden])) #status { display: none; }
 #retouch .tools .size input { width: min(160px, 32vw); accent-color: var(--red); }
 #retouch .round svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #retouch .round:disabled { opacity: .35; cursor: default; }
+#retouch .round[aria-pressed=true] { background: var(--red); color: #fff; }
 #retouch .hint { margin: 0; padding: 0 12px max(10px, env(safe-area-inset-bottom)); background: var(--panel); color: var(--dim); font-size: 13px; text-align: center; }
 .member .touch { font-size: 14px; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
 .member .touch:hover { color: var(--text); }
 .member .first { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
 @media (max-width: 420px) {
-  #retouch .tools { gap: 6px; padding-inline: 8px; }
+  /* En el móvil: pinceles y botones arriba, la barra del tamaño debajo y a lo ancho. */
+  #retouch .tools { gap: 8px; padding-inline: 12px; }
   #retouch .tools .seg button { padding: 0 11px; }
-  #retouch .tools .size input { width: 26vw; }
+  #retouch .tools .size { order: 1; flex: 1 0 100%; }
+  #retouch .tools .size input { flex: 1; width: auto; }
 }

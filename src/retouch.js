@@ -28,6 +28,8 @@ export function retouch(photo, cut, at) {
   let mode = 'erase', size = Number($('retouchSize').value);
   let scale = 1, tx = 0, ty = 0;
   let stroke = null, hover = null, queued = false;
+  // Ver solo lo que se queda, y enseñar el pincel al cambiar su tamaño (con el dedo no hay ratón encima).
+  let result = false, sizeShow = null;
   const undo = [];
   const pointers = new Map();
   let pinch = null, spaceDown = false, panFrom = null;
@@ -38,7 +40,14 @@ export function retouch(photo, cut, at) {
     view.style.width = `${view.width * s}px`;
     view.style.height = `${view.height * s}px`;
   };
-  const place = () => { view.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; };
+  const place = () => {
+    // Sin perder la foto de vista: como mucho, un borde llega a la mitad de la zona.
+    const r = area.getBoundingClientRect(), w = view.offsetWidth * scale, h = view.offsetHeight * scale;
+    const lx = Math.max(0, (w - r.width) / 2) + r.width / 4, ly = Math.max(0, (h - r.height) / 2) + r.height / 4;
+    tx = Math.max(-lx, Math.min(lx, tx)); ty = Math.max(-ly, Math.min(ly, ty));
+    if (scale === 1) tx = ty = 0;
+    view.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  };
   const brushPx = () => {
     // El pincel se mide en píxeles de pantalla: al ampliar, pinta más fino.
     const r = view.getBoundingClientRect();
@@ -50,19 +59,22 @@ export function retouch(photo, cut, at) {
     const w = view.width, h = view.height;
     vx.clearRect(0, 0, w, h);
     // Lo quitado se ve tenue sobre cuadros; lo que se queda, entero.
-    vx.globalAlpha = 0.3;
-    vx.drawImage(photo, 0, 0, w, h);
-    vx.globalAlpha = 1;
+    if (!result) {
+      vx.globalAlpha = 0.3;
+      vx.drawImage(photo, 0, 0, w, h);
+      vx.globalAlpha = 1;
+    }
     lx.globalCompositeOperation = 'copy';
     lx.drawImage(mask, 0, 0, w, h);
     lx.globalCompositeOperation = 'source-in';
     lx.drawImage(photo, 0, 0, w, h);
     vx.drawImage(layer, 0, 0);
-    if (hover) {
+    const ring = hover || sizeShow;
+    if (ring) {
       const r = (brushPx() * k) / 2;
       vx.lineWidth = Math.max(1.5, 1.5 / scale);
       vx.strokeStyle = mode === 'erase' ? '#ff6b5a' : '#7be38b';
-      vx.beginPath(); vx.arc(hover[0] * k, hover[1] * k, r, 0, 7); vx.stroke();
+      vx.beginPath(); vx.arc(ring[0] * k, ring[1] * k, r, 0, 7); vx.stroke();
     }
   }
   const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
@@ -146,6 +158,8 @@ export function retouch(photo, cut, at) {
     for (const b of dialog.querySelectorAll('[data-brush]')) b.setAttribute('aria-pressed', b.dataset.brush === m);
     redraw();
   };
+  const setResult = (on) => { result = on; $('retouchResult').setAttribute('aria-pressed', on); redraw(); };
+  let sizeTimer;
   const onKey = (e) => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     if (e.key === ' ') { spaceDown = e.type === 'keydown'; e.preventDefault(); }
@@ -153,6 +167,7 @@ export function retouch(photo, cut, at) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); $('retouchUndo').click(); }
     else if (e.key === 'e' || e.key === 'E') setMode('erase');
     else if (e.key === 'r' || e.key === 'R') setMode('restore');
+    else if (e.key === 'v' || e.key === 'V') setResult(!result);
   };
 
   return new Promise((done) => {
@@ -166,6 +181,7 @@ export function retouch(photo, cut, at) {
       dialog.removeEventListener('keydown', onKey, true);
       dialog.removeEventListener('keyup', onKey, true);
       removeEventListener('resize', fit);
+      clearTimeout(sizeTimer);
       dialog.onclose = null;
       if (dialog.open) dialog.close();
       area.replaceChildren();
@@ -182,7 +198,15 @@ export function retouch(photo, cut, at) {
     addEventListener('resize', fit);
 
     for (const b of dialog.querySelectorAll('[data-brush]')) b.onclick = () => setMode(b.dataset.brush);
-    $('retouchSize').oninput = (e) => { size = Number(e.target.value); redraw(); };
+    $('retouchSize').oninput = (e) => {
+      size = Number(e.target.value);
+      // El círculo, en el centro de lo que se ve, mientras se mueve la barra.
+      const r = area.getBoundingClientRect();
+      sizeShow = toPhoto({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+      clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { sizeShow = null; redraw(); }, 900);
+      redraw();
+    };
+    $('retouchResult').onclick = () => setResult(!result);
     $('retouchUndo').onclick = () => { if (undo.length) putBack(undo.pop()); setUndo(); };
     $('retouchCancel').onclick = () => finish(null);
     dialog.onclose = () => finish(null);
@@ -194,7 +218,7 @@ export function retouch(photo, cut, at) {
       finish(trim(out) || 'empty');
     };
 
-    setMode('erase'); setUndo();
+    setMode('erase'); setResult(false); setUndo();
     dialog.showModal();
     fit(); place(); draw();
     $('retouchDone').focus();

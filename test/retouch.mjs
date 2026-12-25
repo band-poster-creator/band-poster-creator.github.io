@@ -30,8 +30,23 @@ const t0 = await thumb(), a = await pix(p);
 await p.click('#members .touch');
 await p.waitForSelector('#retouch[open] canvas');
 ok('se abre el retoque con la foto', await p.isVisible('#retouch canvas'));
+await p.mouse.move(2, 2); await p.waitForTimeout(150);
 const k0 = await kept();
-await p.locator('#retouchSize').fill('120');
+await p.click('#retouchResult'); await p.waitForTimeout(150);
+const kr = await kept();
+ok('ver solo el resultado quita lo tenue', kr < k0 - 0.01 && (await p.getAttribute('#retouchResult', 'aria-pressed')) === 'true');
+await p.keyboard.press('v'); await p.waitForTimeout(150);
+ok('V vuelve a la vista normal', Math.abs((await kept()) - k0) < 0.005 && (await p.getAttribute('#retouchResult', 'aria-pressed')) === 'false');
+// Al mover la barra del pincel se ve su tamaño, también sin ratón encima.
+await p.locator('#retouchSize').fill('120'); await p.waitForTimeout(150);
+const ring = () => p.evaluate(() => {
+  const v = document.querySelector('#retouch canvas'), d = v.getContext('2d').getImageData(0, 0, v.width, v.height).data;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] > 95 && d[i + 1] < 120 && d[i + 2] > 75 && d[i + 2] < 105) n++;
+  return n;
+});
+ok('se ve el tamaño del pincel al moverlo', (await ring()) > 50);
+await p.waitForTimeout(1100);
+ok('y luego se quita', (await ring()) < 10);
 await scribble();
 await p.waitForTimeout(200); const k1 = await kept();
 ok('borrar quita parte de la persona', k1 < k0 - 0.02);
